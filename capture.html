@@ -11,13 +11,15 @@
 </style>
 </head>
 <body>
-<iframe id="f" src="./?v=cap"></iframe>
+<iframe id="f"></iframe>
 <script>
   var q = new URLSearchParams(location.search);
   var w = parseInt(q.get("w") || "1440", 10);
   var h = parseInt(q.get("h") || "900", 10);
+  var d = q.get("d") || "";
   var f = document.getElementById("f");
   f.width = w; f.height = h;
+  f.src = "./?v=" + Date.now() + (d ? "&d=" + d : "");
 </script>
 </body>
 </html>
