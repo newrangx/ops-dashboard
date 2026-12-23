@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>매출 현황</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <script>
@@ -669,9 +670,7 @@ html[data-theme="dark"] .toast.error::before { background: #D93A45; }
 /* ── 방어 모드 ── */
 .defense-panel { display: none !important; border-color: var(--accent-line); }
 body.defense .defense-panel { display: flex !important; }
-body.defense .kpis,
-body.defense .week-card,
-body.defense .board .card:not(.def-keep) { display: none !important; }
+body.defense #panel-main > *:not(.defense-panel):not(.radar):not(.order-editor) { display: none !important; }
 .def-shift { font-size: 12.5px; font-weight: 600; color: var(--ink-4); font-variant-numeric: tabular-nums; }
 .def-shift.on { color: var(--accent-strong); }
 .def-list { display: flex; flex-direction: column; gap: 6px; }
@@ -770,13 +769,13 @@ html[data-theme="dark"] .inline-input { border-bottom-color: rgba(139, 149, 161,
 .rev-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .rev-form .field { flex: 1 1 200px; min-width: 140px; }
 .rev-form .field-num { flex: 0 1 118px; }
-.rev-form .field-date-sm { flex: 0 0 82px; text-align: center; font-variant-numeric: tabular-nums; }
+.rev-form .field-date-sm { flex: 0 0 148px; font-variant-numeric: tabular-nums; }
 .form-preview { flex-basis: 100%; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
 .entry-list { border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); }
 .entry-head, .entry-row, .entry-total {
   display: grid;
-  grid-template-columns: 64px 86px minmax(150px, 1fr) 100px 78px 92px 100px 96px 86px 76px;
+  grid-template-columns: 132px 86px minmax(150px, 1fr) 100px 78px 92px 100px 96px 86px 76px;
   align-items: center; gap: 6px; padding: 0 12px;
 }
 .entry-head {
@@ -847,7 +846,7 @@ html[data-theme="dark"] .inline-input { border-bottom-color: rgba(139, 149, 161,
   .stats-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .week-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .entry-list { overflow-x: auto; }
-  .entry-head, .entry-row, .entry-total { min-width: 880px; }
+  .entry-head, .entry-row, .entry-total { min-width: 948px; }
   .radar-row { grid-template-columns: 20px 60px minmax(120px, 1fr) 104px 128px 58px 26px; }
   .toast-wrap { left: 0; }
 }
@@ -888,7 +887,7 @@ html[data-theme="dark"] .inline-input { border-bottom-color: rgba(139, 149, 161,
   .kpi.primary .kpi-val { font-size: 32px; }
   .tab-label { font-size: 13.5px; }
   .tab { padding: 0 10px; }
-  .entry-head, .entry-row, .entry-total { min-width: 820px; }
+  .entry-head, .entry-row, .entry-total { min-width: 888px; }
 }
 @media print {
   .rail, .topbar-tools, .actions, .tabbar-right, .ledger-form, .toast-wrap, .edit-bar, .radar-form, .add-line, .rev-form { display: none !important; }
@@ -1010,6 +1009,172 @@ html[data-theme="dark"] .inline-input { border-bottom-color: rgba(139, 149, 161,
 /* 이번 달 진도(페이스) 표시 */
 .strip-pace { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-4); opacity: .7; }
 .strip-pace::after { content: ""; position: absolute; top: 50%; left: -2px; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--ink-4); }
+
+/* ═══════════════════════════════════════════════════
+   v6/v7 — 단일 화면(탭·사이드바 제거) · 항목 입력 최상단 · 채널별 계산 · 순서 편집
+   ═══════════════════════════════════════════════════ */
+
+/* ── 레이아웃: 얇은 상단 헤더 한 줄 + 가운데 정렬 단일 본문 ── */
+.app { display: block; }
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap;
+  padding: 12px max(16px, calc((100% - 1180px) / 2 + 24px));
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+@supports not (background: color-mix(in srgb, red 50%, blue)) { .topbar { background: var(--bg); } }
+.brand { min-width: 0; }
+.brand-kicker { font-size: 10.5px; letter-spacing: .1em; font-weight: 700; color: var(--accent); line-height: 1.3; }
+.brand-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.brand-updated { font-size: 11.5px; color: var(--ink-4); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.topbar h1 { font-size: 21px; font-weight: 700; letter-spacing: -.035em; line-height: 1.2; }
+.topbar-sub { margin-top: 2px; font-size: 12px; color: var(--ink-3); }
+.topbar-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tool { height: 34px; padding: 0 11px; font-size: 12.5px; }
+.tool .ic { font-size: 13px; }
+.tool.theme { min-width: 84px; }
+.tool.lock-tool { width: 34px; padding: 0; justify-content: center; }
+.save-chip { height: 30px; }
+.main { max-width: 1180px; margin: 0 auto; padding: 22px 24px 56px; width: 100%; }
+#panel-main { display: flex; flex-direction: column; gap: 20px; }
+#panel-main > .sec, #panel-main > .card { margin-bottom: 0; }
+.panel .sec, .card { scroll-margin-top: 96px; }
+
+/* ── 항목 입력·수정 (최상단) ── */
+.rev-form .ch-pick { height: 38px; flex: 0 0 auto; min-width: 132px; font-size: 13.5px; font-weight: 650; padding: 0 10px; }
+.calc-box { background: var(--surface-sub); border-radius: var(--radius-sm); padding: 14px 16px 15px; display: flex; flex-direction: column; gap: 10px; }
+.calc-head { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
+.calc-ch { font-size: 13px; font-weight: 700; color: var(--ink); }
+.calc-rule { font-size: 12px; color: var(--ink-3); }
+.calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 8px; }
+.calc-tile { background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px 11px; min-width: 0; }
+.calc-label { font-size: 11.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calc-val { font-size: 17px; font-weight: 700; letter-spacing: -.03em; margin-top: 3px; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.calc-val .unit { font-size: .62em; }
+.calc-tile.minus .calc-val { color: var(--ink-2); }
+.calc-tile.sum { background: var(--accent-soft); border-color: transparent; }
+.calc-tile.sum .calc-val { color: var(--accent-strong); }
+.calc-tip { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* ── 이번 달 요약·채널 ── */
+.sec-head-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.kpis.kpis-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpis.kpis-5 .kpi { padding: 16px 18px 17px; }
+.kpis.kpis-5 .kpi-val { font-size: 26px; }
+.kpis.kpis-5 .kpi.primary .kpi-val { font-size: 30px; }
+.goal-block { background: var(--surface-sub); border-radius: var(--radius-sm); padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+.goal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.goal-facts { display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); font-weight: 600; }
+.goal-facts b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.goal-facts em { font-style: normal; font-weight: 700; }
+.goal-facts em.ok { color: var(--ok); }
+.goal-facts em.warn { color: var(--warn); }
+.goal-track { position: relative; padding: 4px 0; }
+.goal-bar { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; display: flex; }
+.goal-seg { display: block; height: 100%; transition: width .4s var(--ease); }
+.goal-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; border-radius: 2px; }
+.goal-mark.floor { background: var(--ink-2); opacity: .6; }
+.goal-mark.pace { width: 1px; background: var(--ink-4); opacity: .9; }
+.goal-mark.pace::after { content: ""; position: absolute; top: 50%; left: -2px; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--ink-4); }
+.goal-bar-legend { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-4); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lg-mark { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.lg-mark.floor { width: 10px; height: 2px; border-radius: 2px; background: var(--ink-2); opacity: .6; }
+.lg-mark.pace { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-4); margin-right: 6px; }
+.ch-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.ch-cell { background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; padding: 11px 13px 12px; min-width: 0; }
+.ch-top { display: flex; align-items: center; font-size: 12.5px; font-weight: 650; color: var(--ink-2); }
+.ch-top .cdot { width: 7px; height: 7px; border-radius: 2px; margin-right: 6px; flex: none; }
+.ch-name { white-space: nowrap; }
+.ch-cnt { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+.ch-val { font-size: 20px; font-weight: 700; letter-spacing: -.035em; margin-top: 5px; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-val .unit { font-size: .62em; }
+.ch-sub { font-size: 11.5px; color: var(--ink-4); margin-top: 3px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ch-cell.is-zero .ch-val, .ch-cell.is-zero .ch-top { color: var(--ink-4); }
+.goal-foot { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+.goal-foot b { color: var(--ink-2); font-weight: 650; }
+.goal-foot .btn { margin-left: auto; }
+
+/* ── 건별 매출 내역 · 검색 ── */
+.ledger-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ledger-search { width: 220px; height: 36px; font-size: 13px; }
+.entry-row .date-in { padding: 0 4px; }
+.entry-row .ch-sel { width: 100%; }
+.entry-head > span:nth-child(1) { padding-left: 4px; }
+
+/* ── 순서 편집 ── */
+.order-editor { background: var(--surface); border: 1px dashed var(--accent-line); border-radius: var(--radius); padding: 14px 18px 16px; }
+.order-editor-head { display: flex; align-items: baseline; gap: 6px 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.order-editor-head b { font-size: 14px; font-weight: 700; letter-spacing: -.02em; }
+.order-list { display: flex; flex-direction: column; gap: 6px; }
+.order-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--radius-sm); background: var(--surface-sub); }
+.order-num { width: 22px; height: 22px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-strong); font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.order-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 650; }
+.order-btn { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 650; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.order-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-strong); }
+.order-btn:disabled { opacity: .35; cursor: default; }
+
+/* ── 반응형 ── */
+@media (max-width: 1100px) {
+  .kpis.kpis-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ch-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .main { padding: 18px 16px 48px; }
+  .topbar { padding: 10px 16px; }
+  #panel-main { gap: 16px; }
+  .brand-updated { display: none; }
+}
+@media (max-width: 720px) {
+  .radar-row {
+    grid-template-columns: 24px 92px minmax(0, 1fr) 38px;
+    grid-template-areas:
+      "cb ktag title del"
+      "amt amt date dday";
+    row-gap: 6px; column-gap: 8px; padding: 9px 8px 9px 12px;
+  }
+  .radar-row > input[type="checkbox"] { grid-area: cb; align-self: start; margin-top: 5px; }
+  .radar-row > .ktag { grid-area: ktag; align-self: start; justify-self: start; min-width: 48px; padding: 3px 8px; }
+  .radar-row > .radar-title { grid-area: title; }
+  .radar-row > .num-in, .radar-row > .amt-ph { grid-area: amt; justify-self: start; text-align: left; width: 112px; }
+  .radar-row > .inline-date { grid-area: date; justify-self: start; }
+  .radar-row > .dday { grid-area: dday; text-align: right; }
+  .radar-row > .row-del { grid-area: del; }
+}
+@media (max-width: 640px) {
+  .main { padding: 14px 14px 40px; }
+  .topbar { position: static; padding: 10px 14px; gap: 8px 12px; }
+  .topbar h1 { font-size: 19px; }
+  .topbar-sub { font-size: 11.5px; }
+  .tool { height: 32px; padding: 0 9px; font-size: 12px; }
+  .topbar-tools { gap: 5px; flex-wrap: nowrap; width: 100%; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .topbar-tools::-webkit-scrollbar { display: none; }
+  .topbar-tools > * { flex: none; }
+  #panel-main { gap: 14px; }
+  .card { padding: 16px 16px 18px; }
+  .sec { padding: 16px 14px; }
+  .kpis.kpis-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpis.kpis-5 .kpi { padding: 13px 14px 14px; }
+  .kpis.kpis-5 .kpi.primary { grid-column: 1 / -1; }
+  .kpis.kpis-5 .kpi-val { font-size: 22px; }
+  .kpis.kpis-5 .kpi.primary .kpi-val { font-size: 34px; }
+  .kpis.kpis-5 .kpi-sub { margin-top: 6px; font-size: 11.5px; }
+  .goal-block { padding: 14px 14px 15px; }
+  .ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ch-cell:last-child:nth-child(odd) { grid-column: span 2; }
+  .ch-val { font-size: 18px; }
+  .goal-foot .btn { margin-left: 0; width: 100%; }
+  .week-strip { gap: 8px; }
+  .ledger-tools { width: 100%; }
+  .ledger-search { flex: 1 1 160px; width: auto; }
+  .rev-form .field-date-sm { flex: 1 1 140px; }
+  .rev-form .ch-pick { flex: 1 1 130px; }
+  .rev-form .field-num { flex: 1 1 120px; }
+  .calc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .order-row { flex-wrap: wrap; }
+  .order-name { flex: 1 1 100%; }
+}
 </style>
 </head>
 <body>
@@ -1027,44 +1192,22 @@ html[data-theme="dark"] .inline-input { border-bottom-color: rgba(139, 149, 161,
   </form>
 </div>
 
-<!-- ── 대시보드 ── -->
+<!-- ── 대시보드 (단일 화면) ── -->
 <div id="app" class="app" hidden>
-  <aside class="rail">
-    <div class="rail-brand">
-      <div class="rail-kicker" id="rail-kicker">NEWRANG REVENUE</div>
-      <div class="rail-title" id="rail-title">매출 현황</div>
-      <div class="rail-updated" id="rail-updated"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-kicker" id="brand-kicker">NEWRANG REVENUE</div>
+      <div class="brand-row">
+        <h1 id="page-title">매출 현황</h1>
+        <span class="brand-updated" id="page-updated"></span>
+      </div>
+      <div class="topbar-sub" id="page-sub"></div>
     </div>
-    <div class="rail-section">
-      <div class="rail-label" id="rail-label">이 화면</div>
-      <nav class="nav" id="nav" aria-label="섹션"></nav>
-    </div>
-    <div class="rail-gap"></div>
-    <div class="rail-block" id="rail-links">
-      <div class="rail-label">바로가기</div>
-    </div>
-    <div class="rail-block">
-      <button class="lock-btn-rail" id="lock-btn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg> 화면 잠금</button>
-    </div>
-  </aside>
+    <div class="topbar-tools" id="tools"></div>
+  </header>
 
   <main class="main">
-    <header class="topbar">
-      <div>
-        <h1 id="page-title">매출 현황</h1>
-        <div class="topbar-sub" id="page-sub"></div>
-      </div>
-      <div class="topbar-tools" id="tools"></div>
-    </header>
-
-    <div class="tabbar" role="tablist" id="tabbar">
-      <div class="tabbar-right">
-        <span class="kbd-hint"><kbd>1</kbd><kbd>2</kbd> 탭 <kbd>R</kbd> 입력 <kbd>T</kbd> 테마 <kbd>Esc</kbd> 잠금</span>
-      </div>
-    </div>
-
-    <div id="panel-revenue" class="panel" role="tabpanel"></div>
-    <div id="panel-overview" class="panel" role="tabpanel" hidden></div>
+    <div id="panel-main" class="panel" role="main"></div>
 
     <footer class="foot">
       <div id="foot-note"></div>
@@ -1419,14 +1562,12 @@ function openLog() {
 
 <script>
 /* ═══════════════════════════════════════════════════
-   NEWRANG REVENUE — v5
-   01 매출 현황 (이번 달 실수령 · 5채널 항목별 장부 · 월 합계 · 차트)
-   02 전체 현황 (마감 레이더 · 방어 모드 · 구직 · 사이트)
-   v5: '매출 현황'으로 개편 · 라이트 기본(다크 토글) ·
-       구글 시트('뉴랑 매출현황') 자동 동기화 — 입력·수정·삭제가 시트에 반영
+   NEWRANG REVENUE — v6 (단일 화면)
+   항목 입력·수정 → 이번 달 요약·채널 → 마감 레이더 → 이번 주 헬퍼 → 건별 내역 → 월별 합계 → 차트
+   라이트 기본(다크 토글) · 구글 시트('뉴랑 매출현황') 자동 동기화 · 순서 편집(localStorage)
    ═══════════════════════════════════════════════════ */
 const PAYLOAD = {"v": 1, "iter": 310000, "salt": "Bkjd0r4zI1W3zo1SKZdiiQ==", "iv": "VRkJvUzSJO9Ln2lB", "ct": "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"};
-const BUILT_AT = "2026.12.15 00:44 KST";
+const BUILT_AT = "2026.12.24 01:00 KST";
 
 const K = {
   pin: "ops_pin_b64",
@@ -1448,6 +1589,7 @@ const K = {
   sheetAuto: "ops_sheet_auto_v1",
   sheetLast: "ops_sheet_last_v1",
   ledger: "ops_ledger_filter_v1",
+  order: "ops_order_v1",
 };
 
 /* 5채널 정의 — on: 과세 신고 대상 */
@@ -1467,10 +1609,77 @@ const state = {
   radarKind: "미수",
   ledgerFilter: "all",  // all | unpaid
   defenseMode: false,
+  orderEdit: false,
+  search: "",
   adminBusy: false,
   lastSync: null,
 };
 try { if (localStorage.getItem("ops_ledger_filter_v1") === "unpaid") state.ledgerFilter = "unpaid"; } catch (e) {}
+
+/* ── 단일 화면 섹션 순서 (기본값 · 사용자가 순서 편집으로 변경, localStorage 저장) ── */
+const ORDER_DEF = {
+  main: [
+    ["input", "항목 입력·수정"],
+    ["summary", "이번 달 요약·채널"],
+    ["radar", "마감 레이더"],
+    ["week", "이번 주 헬퍼"],
+    ["ledger", "건별 매출 내역"],
+    ["month", "월별 합계"],
+    ["chart", "월별 차트"],
+  ],
+};
+function orderLoad(tab) {
+  const def = (ORDER_DEF[tab] || []).map((x) => x[0]);
+  const saved = loadLS(K.order, {});
+  const cur = saved && Array.isArray(saved[tab]) ? saved[tab].filter((id) => def.includes(id)) : [];
+  def.forEach((id) => { if (!cur.includes(id)) cur.push(id); });
+  return cur;
+}
+function orderSave(tab, arr) {
+  const saved = loadLS(K.order, {}) || {};
+  saved[tab] = arr;
+  saveLS(K.order, saved);
+}
+function orderMove(tab, id, dir) {
+  const arr = orderLoad(tab);
+  const i = arr.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= arr.length) return false;
+  arr[i] = arr[j]; arr[j] = id;
+  orderSave(tab, arr);
+  return true;
+}
+function orderEditor(tab, onMove) {
+  const box = el("section", "order-editor");
+  const hd = el("div", "order-editor-head");
+  hd.appendChild(el("b", "", "순서 편집"));
+  hd.appendChild(el("span", "sec-sub", "↑ ↓ 로 옮기면 바로 저장됩니다 · 카드 순서는 이 브라우저에 기억됩니다"));
+  box.appendChild(hd);
+  const list = el("div", "order-list");
+  const defs = ORDER_DEF[tab] || [];
+  const arr = orderLoad(tab);
+  arr.forEach((id, i) => {
+    const row = el("div", "order-row");
+    row.appendChild(el("span", "order-num", String(i + 1)));
+    row.appendChild(el("span", "order-name", (defs.find((d) => d[0] === id) || [id, id])[1]));
+    const up = el("button", "order-btn", "↑ 위로"); up.type = "button"; up.disabled = i === 0;
+    up.addEventListener("click", () => { if (orderMove(tab, id, -1)) onMove(); });
+    const dn = el("button", "order-btn", "↓ 아래로"); dn.type = "button"; dn.disabled = i === arr.length - 1;
+    dn.addEventListener("click", () => { if (orderMove(tab, id, 1)) onMove(); });
+    row.append(up, dn);
+    list.appendChild(row);
+  });
+  box.appendChild(list);
+  return box;
+}
+function toggleOrderEdit() {
+  state.orderEdit = !state.orderEdit;
+  document.body.classList.toggle("order-edit", state.orderEdit);
+  if (state.orderEdit && REV) { try { revSave(REV); } catch (e) {} }
+  toast(state.orderEdit ? "순서 편집 — ↑ ↓ 로 섹션 순서를 옮기세요" : "순서 편집을 닫았습니다", 1600);
+  buildMain();
+  const b = document.getElementById("order-btn");
+  if (b) { b.classList.toggle("on", state.orderEdit); b.setAttribute("aria-pressed", state.orderEdit ? "true" : "false"); }
+}
 
 /* ── 유틸 ── */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1494,6 +1703,8 @@ const parseISO = (s) => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{
 const dayDiff = (iso) => { const d = parseISO(iso); if (!d) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 86400000); };
 const todayShort = () => { const d = new Date(); return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()); };
 const mmdd = (iso) => { const d = parseISO(iso); return d ? pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) : (iso || ""); };
+/* 저장 형식 "M/D" ↔ 달력 피커 "YYYY-MM-DD" */
+const dToISO = (e) => { const m = String(e.d || "").match(/^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})$/); if (!m) return ""; return new Date().getFullYear() + "-" + pad2(+m[1]) + "-" + pad2(+m[2]); };
 
 function toast(msg, ms = 2400, kind, action) {
   const wrap = $("#toast-wrap");
@@ -1598,29 +1809,17 @@ async function unlock(pin, remember) {
 $("#lock-form").addEventListener("submit", async (e) => { e.preventDefault(); if (cooldown) return; const pin = $("#pin").value.trim(); if (pin) await unlock(pin, $("#remember").checked); });
 function lockNow() {
   DATA = null;
-  ["overview", "revenue"].forEach((t) => { const p = $("#panel-" + t); if (p) { p.innerHTML = ""; p.hidden = true; } });
-  $("#nav").innerHTML = "";
-  $("#tabbar").querySelectorAll(".tab, #segs, #tab-hint").forEach((n) => n.remove());
+  const p = $("#panel-main"); if (p) p.innerHTML = "";
   showLock(""); toast("화면을 잠갔습니다.");
 }
-$("#lock-btn").addEventListener("click", () => { clearStoredPin(); lockNow(); $("#remember").checked = false; });
 
 /* ── render ── */
 function render() {
   const m = DATA.meta || {};
-  $("#rail-kicker").textContent = m.kicker || "NEWRANG REVENUE";
-  $("#rail-title").textContent = m.title || "매출 현황";
-  $("#rail-updated").textContent = "UPDATE " + (m.updated || "");
+  const bk = document.getElementById("brand-kicker"); if (bk) bk.textContent = m.kicker || "NEWRANG REVENUE";
+  const pu = document.getElementById("page-updated"); if (pu) pu.textContent = m.updated ? "UPDATE " + m.updated : "";
   $("#page-title").textContent = m.title || "매출 현황";
   $("#page-sub").textContent = (m.subtitle || "") + (m.version ? " · " + m.version : "");
-
-  const links = $("#rail-links");
-  links.querySelectorAll(".rail-link").forEach((n) => n.remove());
-  (DATA.links || []).forEach((l) => {
-    const a = el("a", "rail-link"); a.href = l.href; a.target = "_blank"; a.rel = "noopener noreferrer";
-    a.innerHTML = esc(l.label) + ' <span aria-hidden="true">↗</span>';
-    links.appendChild(a);
-  });
 
   const tools = $("#tools"); tools.innerHTML = "";
   const saveChip = el("span", "save-chip");
@@ -1633,17 +1832,20 @@ function render() {
   tools.appendChild(sheetChip);
   SheetSync.paint();
 
+  const ordBtn = el("button", "tool" + (state.orderEdit ? " on" : ""));
+  ordBtn.type = "button"; ordBtn.id = "order-btn";
+  ordBtn.innerHTML = '<span class="ic" aria-hidden="true">⇅</span> 순서 편집';
+  ordBtn.title = "섹션 카드 순서 바꾸기";
+  ordBtn.setAttribute("aria-pressed", state.orderEdit ? "true" : "false");
+  ordBtn.addEventListener("click", toggleOrderEdit);
+  tools.appendChild(ordBtn);
+
   const defBtn = el("button", "tool" + (state.defenseMode ? " on" : ""));
   defBtn.type = "button"; defBtn.id = "def-btn";
   defBtn.innerHTML = '<span class="ic" aria-hidden="true">◐</span> 방어 모드';
   defBtn.setAttribute("aria-pressed", state.defenseMode ? "true" : "false");
   defBtn.addEventListener("click", toggleDefenseMode);
   tools.appendChild(defBtn);
-
-  const bak = el("button", "tool"); bak.type = "button"; bak.id = "backup-tool";
-  bak.addEventListener("click", exportAll);
-  bak.innerHTML = "전체 백업 <span style='color:var(--ink-3);font-weight:650' id='backup-age'></span>";
-  tools.appendChild(bak);
 
   const themeBtn = el("button", "tool theme"); themeBtn.type = "button"; themeBtn.id = "theme-btn";
   themeBtn.addEventListener("click", toggleTheme);
@@ -1656,96 +1858,25 @@ function render() {
   setBtn.addEventListener("click", openSheetModal);
   tools.appendChild(setBtn);
 
-  buildTabs();
-  buildOverview();
-  buildRevenue();
+  const lockBtn = el("button", "tool lock-tool"); lockBtn.type = "button"; lockBtn.id = "lock-btn";
+  lockBtn.title = "화면 잠금 (Esc)"; lockBtn.setAttribute("aria-label", "화면 잠금");
+  lockBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>';
+  lockBtn.addEventListener("click", () => { clearStoredPin(); lockNow(); $("#remember").checked = false; });
+  tools.appendChild(lockBtn);
+
+  document.body.classList.toggle("defense", state.defenseMode);
+  document.body.classList.toggle("order-edit", state.orderEdit);
+
+  buildMain();
   paintBackupAge();
   paintSaveChip();
-  document.body.classList.toggle("defense", state.defenseMode);
 
   $("#foot-note").textContent = (DATA.footer && DATA.footer.note) || "";
   const keys = $("#foot-keys"); keys.innerHTML = "";
   ((DATA.footer && DATA.footer.shortcuts) || []).forEach((s) => {
+    if (String(s.key).replace(/\s/g, "") === "12") return;   // 탭 이동 단축키는 탭 병합으로 제거
     const wrap = el("span"); wrap.innerHTML = "<kbd>" + esc(s.key) + "</kbd> " + esc(s.desc); keys.appendChild(wrap);
   });
-
-  const saved = localStorage.getItem(K.tab);
-  setTab((DATA.tabs || []).some((t) => t.id === saved) ? saved : ((DATA.tabs || [])[0] || {}).id || "revenue");
-}
-
-function buildTabs() {
-  const bar = $("#tabbar");
-  const right = $(".tabbar-right");
-  bar.querySelectorAll(".tab, #segs, #tab-hint").forEach((n) => n.remove());
-
-  const segs = el("div", "segs");
-  segs.id = "segs";
-  const ind = el("span", "seg-ind");
-  ind.setAttribute("aria-hidden", "true");
-  segs.appendChild(ind);
-
-  (DATA.tabs || []).forEach((t, i) => {
-    const b = el("button", "tab");
-    b.type = "button"; b.dataset.tab = t.id; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", "false");
-    b.innerHTML = '<span class="tab-num">' + esc(t.num || String(i + 1)) + '</span><span class="tab-label">' + esc(t.label) + "</span>";
-    b.addEventListener("click", () => setTab(t.id));
-    segs.appendChild(b);
-  });
-
-  const hint = el("span", "tab-hint");
-  hint.id = "tab-hint";
-  bar.insertBefore(segs, right);
-  bar.insertBefore(hint, right);
-}
-function moveSegInd() {
-  const segs = $("#segs"); if (!segs) return;
-  const ind = segs.querySelector(".seg-ind");
-  const on = segs.querySelector(".tab.on");
-  if (!ind || !on) return;
-  const sr = segs.getBoundingClientRect(), br = on.getBoundingClientRect();
-  ind.style.width = br.width + "px";
-  ind.style.transform = "translateX(" + (br.left - sr.left - 4) + "px)";
-}
-function setTab(id) {
-  state.tab = id;
-  try { localStorage.setItem(K.tab, id); } catch (e) {}
-  $("#tabbar").querySelectorAll(".tab").forEach((n) => {
-    const on = n.dataset.tab === id;
-    n.classList.toggle("on", on);
-    n.setAttribute("aria-selected", on ? "true" : "false");
-  });
-  const def = (DATA.tabs || []).find((t) => t.id === id);
-  const hint = $("#tab-hint");
-  if (hint) hint.textContent = def && def.hint ? def.hint : "";
-  moveSegInd();
-  ["overview", "revenue"].forEach((t) => { $("#panel-" + t).hidden = t !== id; });
-  buildRailNav();
-  window.scrollTo(0, 0);
-  observeActive();
-}
-function buildRailNav() {
-  const navDefs = (DATA[state.tab] && DATA[state.tab].nav) || [];
-  $("#rail-label").textContent = (DATA.tabs || []).find((t) => t.id === state.tab)?.label || "이 화면";
-  const nav = $("#nav"); nav.innerHTML = "";
-  navDefs.forEach((n, i) => {
-    const a = el("a", "nav-item");
-    a.href = "#" + n.id; a.dataset.target = n.id;
-    a.innerHTML = '<span class="nav-num">' + (i + 1) + "</span>" + esc(n.label);
-    a.addEventListener("click", (e) => { e.preventDefault(); const t = document.getElementById(n.id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
-    nav.appendChild(a);
-  });
-}
-let io = null;
-function observeActive() {
-  if (io) io.disconnect();
-  if (!("IntersectionObserver" in window)) return;
-  const panel = $("#panel-" + state.tab);
-  if (!panel) return;
-  const navItems = $$(".nav-item");
-  io = new IntersectionObserver((entries) => {
-    entries.forEach((en) => { if (en.isIntersecting) navItems.forEach((n) => n.classList.toggle("active", n.dataset.target === en.target.id)); });
-  }, { rootMargin: "-12% 0px -74% 0px", threshold: 0 });
-  panel.querySelectorAll("[data-nav]").forEach((c) => io.observe(c));
 }
 
 /* ═══════════════════════════════════════════════════
@@ -2063,7 +2194,7 @@ function openSheetModal() {
   const box = wrap.querySelector(".modal");
 
   const head = el("div", "modal-head");
-  head.innerHTML = '<h2 id="sheet-modal-title">구글 시트 연동</h2>';
+  head.innerHTML = '<h2 id="sheet-modal-title">설정 · 구글 시트 연동</h2>';
   const x = el("button", "modal-x", "✕"); x.type = "button"; x.setAttribute("aria-label", "닫기");
   x.addEventListener("click", closeSheetModal);
   head.appendChild(x);
@@ -2203,6 +2334,17 @@ function refreshSheetModal() {
   s4.appendChild(acts);
   s4.appendChild(el("p", "ms-note", "시트에 직접 입력한 행은 ID 열이 비어 있어 대시보드와 연결되지 않습니다. 대시보드에서 입력하는 쪽을 권장합니다."));
   body.appendChild(s4);
+
+  /* 5 — 백업 */
+  const s5 = el("section", "ms-sec");
+  s5.appendChild(el("h3", "ms-title", "백업"));
+  const bakRow = el("div", "ms-row wrap");
+  const bakBtn = el("button", "btn sm", "전체 백업 JSON 내려받기"); bakBtn.type = "button";
+  bakBtn.addEventListener("click", exportAll);
+  bakRow.append(bakBtn);
+  s5.appendChild(bakRow);
+  s5.appendChild(el("p", "ms-note", "매출·마감·이번 주 설정을 한 파일로 내려받습니다. Ctrl+S 로도 됩니다."));
+  body.appendChild(s5);
 }
 
 function copyText(text, btn) {
@@ -2220,238 +2362,6 @@ function fallbackCopy(text, done) {
   document.body.appendChild(ta); ta.select();
   try { document.execCommand("copy"); done(); } catch (e) { toast("복사할 수 없습니다 · [코드 보기]로 직접 선택하세요", 4000, "error"); }
   ta.remove();
-}
-
-/* ═══════════════════════════════════════════════════
-   탭2 — 전체 현황 (마감·수익·구직·사이트)
-   ═══════════════════════════════════════════════════ */
-function buildOverview() {
-  const p = $("#panel-overview"); p.innerHTML = "";
-  const target = Number(DATA.target) || 5000000;
-  const floor = Number(DATA.floor) || 4150000;
-  const entries = revLoad();
-  const agg = revAgg(entries);
-
-  /* 방어 모드 패널 */
-  p.appendChild(buildDefensePanel());
-
-  /* 마감 레이더 */
-  const radarSec = buildRadar();
-  radarSec.classList.add("def-keep");
-  p.appendChild(radarSec);
-
-  /* KPI — 이번 달 */
-  const nowM = new Date().getMonth() + 1;
-  const cur = agg.months[nowM - 1];
-  const kpis = el("section", "kpis");
-  const kList = [
-    { label: "이번 달 총 실수령", value: manwon(cur.recv), sub: won(cur.recv) + "원 · " + nowM + "월 " + cur.count + "건" + (cur.unpaid ? " · 미입금 " + manwon(cur.unpaid) + " 포함" : ""), primary: true },
-    { label: "이번 달 과세 매출", value: manwon(cur.taxable), sub: "공급가 기준 · 비노출 현금 " + manwon(cur.cash) },
-    { label: "올해 누적 실수령", value: manwon(agg.year.recv), sub: won(agg.year.recv) + "원 · " + agg.year.count + "건" },
-    { label: "부가세 예정(올해)", value: manwon(agg.year.vat), sub: "크몽·스토어·계산서 합계 · 헬퍼 3.3% 별도" },
-  ];
-  kList.forEach((k, i) => {
-    const box = el("div", "kpi" + (i === 0 ? " primary" : ""));
-    box.appendChild(el("div", "kpi-label", k.label));
-    const v = el("div", "kpi-val"); v.innerHTML = unitize(k.value); box.appendChild(v);
-    box.appendChild(el("div", "kpi-sub", k.sub));
-    kpis.appendChild(box);
-  });
-  p.appendChild(kpis);
-
-  /* 이번 달 목표 진행 */
-  const goal = el("section", "card card-wide def-keep");
-  goal.appendChild(cardHead("생계 방어선 · " + nowM + "월", cur.recv >= floor ? "방어선 통과" : "미달 " + manwon(floor - cur.recv), cur.recv >= floor ? "b-ok" : "b-warn"));
-  const pg = el("div", "progress");
-  const pct = target ? Math.min(100, Math.round((cur.recv / target) * 100)) : 0;
-  pg.innerHTML = '<div class="progress-meta"><span>목표 ' + manwon(target) + " · 생계선 " + manwon(floor) + " 대비 실제 입금</span><b>" + manwon(cur.recv) + " / " + manwon(target) + " · " + pct + "%</b></div>";
-  const bar = el("div", "bar"); const fill = el("div", "bar-fill");
-  fill.style.width = pct + "%";
-  fill.style.background = cur.recv >= floor ? "var(--ok)" : "var(--accent)";
-  bar.appendChild(fill);
-  const now2 = new Date();
-  const dim = new Date(now2.getFullYear(), now2.getMonth() + 1, 0).getDate();
-  const dayPct = Math.round((now2.getDate() / dim) * 100);
-  const expect = Math.round((target * now2.getDate()) / dim);
-  const mark = el("div", "bar-mark");
-  mark.style.left = "calc(" + dayPct + "% - 1px)";
-  mark.dataset.label = "오늘 " + dayPct + "%";
-  mark.title = "오늘(" + now2.getDate() + "일)까지의 권장 진도 " + dayPct + "% · 예상 " + won(expect) + "원";
-  bar.appendChild(mark);
-  pg.appendChild(bar);
-  const foot = el("div", "progress-foot");
-  const gapNow = cur.recv - expect;
-  foot.innerHTML = "<span>오늘 기준 예상 <b>" + manwon(expect) + "</b> · 실제 <b>" + manwon(cur.recv) + "</b> (" +
-    (gapNow >= 0 ? "+" : "−") + manwon(Math.abs(gapNow)) + ")</span>" +
-    "<span>남은 " + Math.max(0, dim - now2.getDate()) + "일 · 하루 <b>" +
-    manwon(Math.max(0, target - cur.recv) / Math.max(1, dim - now2.getDate())) + "</b> 필요</span>";
-  pg.appendChild(foot);
-  goal.appendChild(pg);
-  const stat = el("div", "stats stats-5");
-  CH.forEach((c) => {
-    const box = el("div", "stat");
-    const num = el("div", "stat-num"); num.innerHTML = unitize(manwon(cur.by[c.id] || 0));
-    box.appendChild(num);
-    const lbl = el("div", "stat-lbl");
-    lbl.innerHTML = '<i class="cdot" style="background:' + c.color + '"></i>' + esc(c.short);
-    box.appendChild(lbl);
-    if (!c.on) box.classList.add("stat-muted");
-    stat.appendChild(box);
-  });
-  goal.appendChild(stat);
-  p.appendChild(goal);
-
-  /* 구직 · 이번 주 */
-  const jobCard = el("section", "card span-7");
-  jobCard.id = "job"; jobCard.dataset.nav = "1";
-  const j = DATA.job || {};
-  jobCard.appendChild(cardHead("100일 실행 · 구직", j.applied + " / " + j.goal + "건", "b-accent"));
-  const jp = el("div", "progress");
-  const jCells = { applied: null };
-  jp.innerHTML = '<div class="progress-meta"><span>지원 누적 · 마감 ' + mmdd(j.deadline || "") + "</span><b></b></div>";
-  const jb = el("div", "bar"); const jf = el("div", "bar-fill"); jb.appendChild(jf); jp.appendChild(jb);
-  jobCard.appendChild(jp);
-  const jmeta = el("div", "row-actions");
-  const minus = el("button", "btn sm", "지원 −1"); minus.type = "button";
-  const plus = el("button", "btn sm primary", "지원 +1"); plus.type = "button";
-  jmeta.append(minus, plus, el("span", "sec-sub", "지원 건수는 직접 셉니다. 아래 목록은 진행 중·결과 대기 건만."));
-  jobCard.appendChild(jmeta);
-  const jobList = el("div", "list"); jobCard.appendChild(jobList);
-  const jobAdd = buildJobAdd(jobCard);
-  p.appendChild(jobCard);
-
-  /* 채널별 이번 달 요약 → 매출 현황 탭 */
-  const revCard = el("section", "card span-5");
-  revCard.id = "revbrief";
-  revCard.appendChild(cardHead("이번 달 채널 · 최근 입력", "02 탭", "b-info"));
-  const chRows = el("div", "rows");
-  CH.forEach((c) => {
-    const a = cur.by[c.id] || 0;
-    const row = el("div", "row");
-    const main = el("div", "row-main");
-    main.appendChild(el("div", "row-title", c.label));
-    main.appendChild(el("div", "row-sub", c.on ? "과세 · 신고 매출 포함" : "비노출 · 현금성"));
-    row.appendChild(main);
-    const right = el("div", "row-right");
-    const val = el("div", "row-val"); val.innerHTML = a ? unitize(won(a) + "원") : "—";
-    right.appendChild(val);
-    row.appendChild(right);
-    chRows.appendChild(row);
-  });
-  revCard.appendChild(chRows);
-  const goRev = el("button", "btn", "02 월별 매출 열기 →"); goRev.type = "button";
-  goRev.addEventListener("click", () => { setTab("revenue"); setTimeout(() => { const a = $("#rev-month"); if (a) a.scrollIntoView({ block: "start" }); }, 60); });
-  revCard.appendChild(goRev);
-
-  /* 글반장 관리자 · 네이버 */
-  const adminCard = buildAdminCard();
-  const naverCard = buildNaverCard();
-
-  const grid = el("div", "board");
-  [goal, jobCard, revCard, adminCard, naverCard].forEach((n) => grid.appendChild(n));
-  p.appendChild(grid);
-
-  /* 이번 주 · 알바 프리셋 */
-  const weekSec = el("section", "card card-wide week-card");
-  const wh = el("div", "card-head");
-  wh.appendChild(el("h2", "card-title", "이번 주 · 헬퍼 알바"));
-  const info = el("span", "shift-info"); info.id = "shift-info";
-  wh.appendChild(info);
-  weekSec.appendChild(wh);
-  const strip = el("div", "week-strip"); strip.id = "week-strip";
-  weekSec.appendChild(strip);
-  weekSec.appendChild(el("div", "sec-sub", "날짜를 누르면 06:00–20:30 → 11:00–23:00 → 없음 순으로 바뀝니다. 알바 날은 방어 모드(D)로 목표를 최소화하세요."));
-  p.insertBefore(weekSec, kpis);
-
-  p.appendChild(noteBox((DATA.aiNotes ? (DATA.aiNotes.label || "AI 검토") + " — " + DATA.aiNotes.adopted : "") +
-    " Gemini: " + (DATA.aiNotes && DATA.aiNotes.gemini ? DATA.aiNotes.gemini.title : "") +
-    " / Muse: " + (DATA.aiNotes && DATA.aiNotes.muse ? DATA.aiNotes.muse.title : "")));
-
-  paintJob();
-  buildWeekStrip();
-  adminSync(false);
-
-  function cardHead(title, badge, tone) {
-    const head = el("div", "card-head");
-    head.appendChild(el("h2", "card-title", title));
-    if (badge) head.appendChild(el("span", "badge " + (tone || ""), badge));
-    return head;
-  }
-  function noteBox(text) { const n = el("div", "note note-wide"); n.textContent = text; return n; }
-
-  function paintJob() {
-    const st = loadLS(K.job, null);
-    const model = st && Array.isArray(st.items) ? st : { applied: Number(j.applied) || 0, items: (j.items || []).map((x) => ({ ...x })) };
-    jCells.applied = model.applied;
-    const meta = jp.querySelector("b");
-    meta.textContent = model.applied + " / " + (j.goal || 20) + "건 · " + Math.round((model.applied / (j.goal || 20)) * 100) + "%";
-    jf.style.width = Math.min(100, Math.round((model.applied / (j.goal || 20)) * 100)) + "%";
-    minus.disabled = model.applied <= 0;
-    plus.onclick = () => { model.applied = Math.min(999, model.applied + 1); saveLS(K.job, model); paintJob(); };
-    minus.onclick = () => { model.applied = Math.max(0, model.applied - 1); saveLS(K.job, model); paintJob(); };
-
-    jobList.innerHTML = "";
-    const live = model.items.filter((x) => !x.done).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-    const done = model.items.filter((x) => x.done);
-    if (!live.length) jobList.appendChild(el("div", "ledger-empty", "진행 중인 지원이 없습니다. 아래에서 추가하세요."));
-    live.forEach((it) => jobList.appendChild(jobRow(it, model, false)));
-    if (done.length) {
-      const det = el("details", "more");
-      det.appendChild(el("summary", "", "완료·종료 " + done.length + "건"));
-      done.forEach((it) => det.appendChild(jobRow(it, model, true)));
-      jobList.appendChild(det);
-    }
-    function jobRow(it, model, isDone) {
-      const row = el("div", "list-row" + (isDone ? " is-done" : ""));
-      const cb = el("input"); cb.type = "checkbox"; cb.checked = !!it.done; cb.setAttribute("aria-label", "완료");
-      cb.addEventListener("change", () => { it.done = cb.checked; saveLS(K.job, model); paintJob(); });
-      const main = el("div", "list-main");
-      const t1 = el("input", "inline-input strong"); t1.value = it.co || ""; t1.placeholder = "회사";
-      t1.addEventListener("input", () => { it.co = t1.value; saveLS(K.job, model); });
-      const t2 = el("input", "inline-input"); t2.value = it.role || ""; t2.placeholder = "포지션";
-      t2.addEventListener("input", () => { it.role = t2.value; saveLS(K.job, model); });
-      const line2 = el("div", "list-line2");
-      const stSel = el("select", "inline-select");
-      ["지원 검토", "서류", "1차 PT", "2차", "최종", "결과"].forEach((s) => { const o = el("option", "", s); o.value = s; stSel.appendChild(o); });
-      stSel.value = it.stage || "서류";
-      stSel.addEventListener("change", () => { it.stage = stSel.value; saveLS(K.job, model); });
-      const dt = el("input", "inline-date"); dt.type = "date"; dt.value = it.date || "";
-      dt.addEventListener("change", () => { it.date = dt.value; saveLS(K.job, model); paintJob(); });
-      const mem = el("input", "inline-input memo"); mem.value = it.memo || ""; mem.placeholder = "메모";
-      mem.addEventListener("input", () => { it.memo = mem.value; saveLS(K.job, model); });
-      line2.append(stSel, dt, mem);
-      main.append(t1, t2, line2);
-      row.append(cb, main);
-      const dd = dayDiff(it.date);
-      const tag = el("span", "dday" + (dd == null ? "" : dd < 0 ? " over" : dd <= 3 ? " soon" : ""));
-      tag.textContent = dd == null ? "" : dd < 0 ? "+" + (-dd) + "일" : dd === 0 ? "D-DAY" : "D-" + dd;
-      row.appendChild(tag);
-      const del = el("button", "row-del", "✕"); del.type = "button"; del.title = "삭제";
-      del.addEventListener("click", () => { model.items = model.items.filter((x) => x !== it); saveLS(K.job, model); paintJob(); });
-      row.appendChild(del);
-      return row;
-    }
-  }
-}
-
-function buildJobAdd(card) {
-  const wrap = el("div", "add-line");
-  const co = el("input", "field"); co.placeholder = "회사명"; co.setAttribute("aria-label", "회사명");
-  const role = el("input", "field"); role.placeholder = "포지션"; role.setAttribute("aria-label", "포지션");
-  const date = el("input", "field field-date"); date.type = "date"; date.value = isoToday();
-  const add = el("button", "btn primary sm", "추가"); add.type = "button";
-  function commit() {
-    const name = co.value.trim();
-    if (!name) { co.focus(); return; }
-    const st = loadLS(K.job, null) || { applied: Number(DATA.job.applied) || 0, items: (DATA.job.items || []).map((x) => ({ ...x })) };
-    st.items.unshift({ co: name, role: role.value.trim(), stage: "서류", date: date.value, memo: "", done: false });
-    if (saveLS(K.job, st)) { co.value = ""; role.value = ""; buildOverview(); toast("지원 건을 추가했습니다."); }
-  }
-  add.addEventListener("click", commit);
-  [co, role].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }));
-  wrap.append(co, role, date, add);
-  card.appendChild(wrap);
-  return wrap;
 }
 
 /* ── 마감 레이더 ── */
@@ -2627,7 +2537,7 @@ function toggleDefenseMode() {
   document.body.classList.toggle("defense", state.defenseMode);
   const b = $("#def-btn");
   if (b) { b.classList.toggle("on", state.defenseMode); b.setAttribute("aria-pressed", state.defenseMode ? "true" : "false"); }
-  if (state.defenseMode) { setTab("overview"); toast("방어 모드 · 오늘 쓸 것만 남겼습니다", 1800); }
+  if (state.defenseMode) { toast("방어 모드 · 오늘 쓸 것만 남겼습니다", 1800); }
   else toast("정상 가동", 1200);
   if (window.__paintDefense) window.__paintDefense();
 }
@@ -2683,302 +2593,87 @@ function buildDefensePanel() {
   }
 }
 
-/* ── 글반장 관리자 ── */
-function buildAdminCard() {
-  const a = DATA.admin || {};
-  const sec = el("section", "card span-7 admin-card");
-  sec.id = "admin"; sec.dataset.nav = "1";
-  const head = el("div", "card-head");
-  head.appendChild(el("h2", "card-title", "글반장 관리자 운영요약"));
-  const badge = el("span", "badge b-info", "실시간 5 · 직접입력 2");
-  head.appendChild(badge);
-  sec.appendChild(head);
-
-  const grid = el("div", "mgrid");
-  const refs = {};
-  const metrics = [
-    { id: "heart", label: "오늘의 하트", live: true },
-    { id: "liked", label: "좋아요 누른 글", live: true },
-    { id: "cmt", label: "전체 댓글", live: true },
-    { id: "sub", label: "전체 제보", live: true },
-    { id: "new", label: "오늘의 신규 글", live: true },
-    { id: "uv", label: "오늘 방문자", live: false },
-    { id: "pv", label: "오늘 페이지뷰", live: false },
-  ];
-  metrics.forEach((m) => {
-    const box = el("div", "m" + (m.live ? "" : " manual"));
-    box.appendChild(el("div", "m-label", m.label));
-    const v = el("div", "m-val", "–");
-    box.appendChild(v);
-    const s = el("div", "m-sub", m.live ? "동기화 대기" : "관리자 로그인 필요");
-    box.appendChild(s);
-    refs[m.id] = { v, s, box, def: m };
-    grid.appendChild(box);
-  });
-  sec.appendChild(grid);
-
-  const foot = el("div", "admin-foot");
-  const st = el("span", "sec-sub", "");
-  const sync = el("button", "btn sm", "지금 동기화"); sync.type = "button";
-  sync.addEventListener("click", () => adminSync(true));
-  const open = el("a", "btn sm primary", "관리자 열기 ↗");
-  open.href = a.url; open.target = "_blank"; open.rel = "noopener noreferrer";
-  foot.append(st, sync, open);
-  sec.appendChild(foot);
-  sec.appendChild(el("div", "note", a.note || ""));
-
-  sec._refs = refs; sec._st = st;
-  return sec;
-}
-
-async function adminSync(manual) {
-  const a = DATA.admin || {};
-  const sec = $(".admin-card");
-  if (!sec || !sec._refs) return;
-  const refs = sec._refs, st = sec._st;
-  try {
-  return await _adminSync(manual, a, refs, st);
-  } catch (e) {
-    st.textContent = "동기화 오류 · " + (e && e.message ? e.message : e);
-    if (manual) toast("동기화 오류 · " + (e && e.message ? e.message : e));
-  }
-}
-async function _adminSync(manual, a, refs, st) {
-  const today = isoToday();
-  const t0 = encodeURIComponent(today + "T00:00:00+09:00");
-  const snap = loadLS(K.adm, { at: null, v: {} });
-  paintSnap(snap);
-  if (!a.sb || !a.key) return;
-  const H = { apikey: a.key, Authorization: "Bearer " + a.key };
-
-  async function count(path) {
-    const r = await fetch(a.sb + "/rest/v1/" + path, {
-      headers: Object.assign({ Prefer: "count=exact", Range: "0-0", Accept: "application/json" }, H),
-      cache: "no-store",
-    });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const cr = r.headers.get("content-range") || "";
-    const m = cr.match(/\/(\d+)/);
-    if (m) return +m[1];
-    const j = await r.json().catch(() => null);
-    return Array.isArray(j) ? j.length : 0;
-  }
-  const settle = await Promise.allSettled([
-    fetch(a.sb + "/rest/v1/daily_hearts?select=count,quote_num&day=eq." + today, { headers: Object.assign({ Accept: "application/json" }, H), cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))),
-    count("quote_comments?select=id"),
-    count("submitted_quotes?select=id"),
-    count("quote_comments?select=id&created_at=gte." + t0),
-    count("submitted_quotes?select=id&created_at=gte." + t0),
-  ]);
-
-  const v = {};
-  let ok = 0;
-  if (settle[0].status === "fulfilled") {
-    const rows = settle[0].value || [];
-    v.heart = rows.reduce((x, r) => x + (Number(r.count) || 0), 0);
-    v.liked = new Set(rows.filter((r) => Number(r.count) > 0).map((r) => r.quote_num)).size;
-    ok++;
-  }
-  if (settle[1].status === "fulfilled") { v.cmt = settle[1].value; ok++; }
-  if (settle[2].status === "fulfilled") { v.sub = settle[2].value; ok++; }
-  const c = settle[3].status === "fulfilled" ? settle[3].value : null;
-  const s2 = settle[4].status === "fulfilled" ? settle[4].value : null;
-  if (c != null || s2 != null) { v.new = (c || 0) + (s2 || 0); v.newCmt = c; v.newSub = s2; ok++; }
-
-  if (ok) {
-    const next = { at: new Date().toISOString(), v: Object.assign({}, snap.v, v) };
-    saveLS(K.adm, next);
-    paintSnap(next);
-    if (manual) toast("글반장 지표 " + ok + "개 동기화");
-  } else {
-    st.textContent = "지금 동기화 실패 · 마지막 값 표시";
-    if (manual) toast("동기화 실패 · 네트워크나 Supabase 상태를 확인하세요.");
-  }
-  function paintSnap(s0) {
-    const val = s0.v || {};
-    st.textContent = s0.at ? "마지막 동기화 " + new Date(s0.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : "동기화 전";
-    [["heart", "오늘 " + today.slice(5).replace("-", "/")], ["liked", "오늘 하트 받은 문장 수"], ["cmt", "누적 · 공개 조회"], ["sub", "누적 · 공개 조회"],
-     ["new", val.newCmt != null ? "댓글 " + val.newCmt + " · 제보 " + val.newSub : "오늘 00시 이후"]].forEach(([k, sub]) => {
-      const r = refs[k];
-      if (val[k] == null) { r.v.textContent = "–"; r.s.textContent = sub; return; }
-      r.v.textContent = won(val[k]);
-      r.s.textContent = sub;
-    });
-    ["uv", "pv"].forEach((k) => {
-      const r = refs[k];
-      const mv = (loadLS(K.adm + "_man", {}) || {})[k];
-      r.v.textContent = mv == null || mv === "" ? "—" : won(mv);
-      r.s.textContent = "직접 입력";
-      if (!r.box.querySelector("input")) {
-        const inp = el("input", "m-input"); inp.inputMode = "numeric"; inp.placeholder = "관리자 값";
-        inp.setAttribute("aria-label", r.def.label + " 직접 입력");
-        inp.value = mv ? won(mv) : "";
-        inp.addEventListener("change", () => {
-          const m0 = loadLS(K.adm + "_man", {}) || {};
-          m0[k] = digits(inp.value);
-          saveLS(K.adm + "_man", m0);
-          inp.value = m0[k] ? won(m0[k]) : "";
-          r.v.textContent = m0[k] ? won(m0[k]) : "—";
-        });
-        r.box.appendChild(inp);
-      }
-    });
-  }
-}
-
-/* ── 네이버 기록 ── */
-const TYPE_LABEL = { point: "적립", entry: "응모", win: "당첨" };
-function naverLoad() {
-  const s = loadLS(K.naver, null);
-  if (Array.isArray(s)) return s;
-  return ((DATA.naver && DATA.naver.seed) || []).map((x, i) => ({ id: "n" + i, amount: 0, ...x }));
-}
-function buildNaverCard() {
-  const spec = DATA.naver || {};
-  const sec = el("section", "card span-5");
-  sec.id = "naver"; sec.dataset.nav = "1";
-  const head = el("div", "card-head");
-  head.appendChild(el("h2", "card-title", "네이버 포인트 · 응모 · 당첨"));
-  const badge = el("span", "badge b-warn", "적립액 자동 합산");
-  head.appendChild(badge);
-  sec.appendChild(head);
-
-  const stats = el("div", "stats");
-  const refs = {};
-  ["point", "win", "entry"].forEach((t) => {
-    const box = el("div", "stat");
-    const num = el("div", "stat-num", "0");
-    box.appendChild(num);
-    const lbl = el("div", "stat-lbl", t === "point" ? "적립 합계" : t === "win" ? "당첨 합계" : "응모");
-    box.appendChild(lbl);
-    stats.appendChild(box);
-    refs[t] = { num, lbl };
-  });
-  sec.appendChild(stats);
-
-  const form = el("div", "ledger-form naver-form");
-  const sel = el("select"); sel.setAttribute("aria-label", "종류");
-  [["entry", "응모"], ["point", "적립"], ["win", "당첨"]].forEach(([v, l]) => { const o = el("option", "", l); o.value = v; sel.appendChild(o); });
-  const inp = el("input"); inp.type = "text"; inp.placeholder = "내용 (예: 아메리카노 2매)"; inp.maxLength = 120; inp.id = "ledger-input";
-  const amt = el("input", "amt"); amt.inputMode = "numeric"; amt.placeholder = "금액(P)"; amt.setAttribute("aria-label", "적립·당첨 금액");
-  const add = el("button", "", "추가"); add.type = "button";
-  form.append(sel, inp, amt, add);
-  sec.appendChild(form);
-
-  const list = el("div", "ledger-list"); sec.appendChild(list);
-  const foot = el("div", "ledger-foot");
-  const exp = el("button", "btn sm", "JSON 내보내기"); exp.type = "button";
-  exp.addEventListener("click", () => { downloadJSON(naverLoad(), "naver-ledger"); toast("기록을 JSON으로 내려받았습니다."); });
-  const impLabel = el("label", "btn sm", "JSON 불러오기");
-  const imp = el("input"); imp.type = "file"; imp.accept = "application/json,.json"; imp.style.display = "none";
-  imp.addEventListener("change", () => {
-    const f = imp.files && imp.files[0]; if (!f) return;
-    const fr = new FileReader();
-    fr.onload = () => {
-      try {
-        const parsed = JSON.parse(fr.result);
-        const items = Array.isArray(parsed) ? parsed : parsed.items;
-        if (!Array.isArray(items)) throw new Error("format");
-        const clean = items.filter((it) => it && typeof it.text === "string").map((it, i) => ({
-          id: it.id || "n" + Date.now() + i,
-          type: ["point", "entry", "win"].includes(it.type) ? it.type : "entry",
-          text: String(it.text).slice(0, 200), amount: Number(it.amount) || 0,
-          date: it.date || "", done: !!it.done,
-        }));
-        if (saveLS(K.naver, clean)) { paint(); toast(clean.length + "건을 불러왔습니다."); }
-      } catch (e) { toast("불러오기 실패 · 내보낸 JSON인지 확인하세요."); }
-      imp.value = "";
-    };
-    fr.readAsText(f);
-  });
-  impLabel.appendChild(imp);
-  foot.append(exp, impLabel);
-  sec.appendChild(foot);
-  sec.appendChild(el("div", "note", spec.note || ""));
-
-  function submit() {
-    const text = inp.value.trim();
-    if (!text) { inp.focus(); return; }
-    const items = naverLoad();
-    items.unshift({ id: "n" + Date.now(), type: sel.value, text, amount: digits(amt.value), date: todayShort(), done: sel.value === "point" });
-    if (saveLS(K.naver, items)) { inp.value = ""; amt.value = ""; paint(); toast("추가했습니다 · 이 브라우저에만 저장"); }
-  }
-  add.addEventListener("click", submit);
-  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-  amt.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-
-  function paint() {
-    const items = naverLoad();
-    list.innerHTML = "";
-    if (!items.length) list.appendChild(el("div", "ledger-empty", "기록이 없습니다. 위에서 추가하세요."));
-    items.forEach((it) => {
-      const row = el("div", "item" + (it.done ? " done" : ""));
-      const cb = el("input"); cb.type = "checkbox"; cb.checked = !!it.done; cb.setAttribute("aria-label", "완료");
-      cb.addEventListener("change", () => { saveLS(K.naver, naverLoad().map((x) => (x.id === it.id ? { ...x, done: cb.checked } : x))); paint(); });
-      const chip = el("span", "item-type type-" + it.type, TYPE_LABEL[it.type] || "기록");
-      const txt = el("span", "item-text", it.text);
-      txt.addEventListener("click", () => { cb.checked = !cb.checked; cb.dispatchEvent(new Event("change")); });
-      const aIn = el("input", "item-amt"); aIn.inputMode = "numeric"; aIn.value = it.amount ? won(it.amount) : ""; aIn.placeholder = "0";
-      aIn.setAttribute("aria-label", "금액");
-      aIn.addEventListener("focus", () => { aIn.value = it.amount ? String(it.amount) : ""; aIn.select(); });
-      aIn.addEventListener("change", () => {
-        const v = digits(aIn.value);
-        saveLS(K.naver, naverLoad().map((x) => (x.id === it.id ? { ...x, amount: v } : x)));
-        paint();
-      });
-      aIn.addEventListener("blur", () => { aIn.value = it.amount ? won(it.amount) : ""; });
-      const dat = el("span", "item-date", it.date || "");
-      const del = el("button", "item-del", "✕"); del.type = "button"; del.setAttribute("aria-label", "삭제");
-      del.addEventListener("click", () => { saveLS(K.naver, naverLoad().filter((x) => x.id !== it.id)); paint(); });
-      row.append(cb, chip, txt, aIn, dat, del);
-      list.appendChild(row);
-    });
-    const c = { point: 0, entry: 0, win: 0 }, sum = { point: 0, win: 0 };
-    let entryDone = 0;
-    items.forEach((it) => {
-      if (c[it.type] !== undefined) c[it.type]++;
-      if (it.type === "point" || it.type === "win") sum[it.type] += Number(it.amount) || 0;
-      if (it.type === "entry" && it.done) entryDone++;
-    });
-    refs.point.num.innerHTML = unitize(won(sum.point) + "P");
-    refs.win.num.innerHTML = unitize(won(sum.win) + "P");
-    refs.entry.num.innerHTML = unitize(c.entry + "건");
-    refs.entry.lbl.textContent = "응모 (완료 " + entryDone + ")";
-  }
-  paint();
-  return sec;
-}
-
 /* ═══════════════════════════════════════════════════
-   탭1 — 매출 현황
+   단일 화면 — 매출 현황 (입력 · 요약/채널 · 마감/주간 · 내역 · 월별 · 차트)
    ═══════════════════════════════════════════════════ */
-let REV = null;   // 현재 화면의 항목 배열
+let REV = null;   // 현재 항목 배열
 
-function buildRevenue() {
-  const p = $("#panel-revenue"); p.innerHTML = "";
+/* 5채널 입력 필드 이름 · 요율 설명 (요율은 DATA.revenue.rates = 엑셀 수식 그대로) */
+function chMonthStats(entries, cur, m) {
+  return CH.map((c) => {
+    const rows = entries.filter((e) => Math.min(12, Math.max(1, Number(e.m) || 1)) === m && e.ch === c.id);
+    return { c, amt: cur.by[c.id] || 0, count: rows.length };
+  });
+}
+const CH_FIELD = {
+  kmong: "결제금액 (총액)",
+  store: "판매금액",
+  tax: "합계 (공급가+부가세)",
+  helper: "알바비 (세전)",
+  cash: "받은 금액",
+};
+const pctStr = (v) => (Math.round(Number(v) * 100000) / 1000) + "%";
+function rateNote(ch) {
+  const R = (DATA.revenue && DATA.revenue.rates) || {};
+  if (ch === "kmong") { const x = R.kmong || {}; return "서비스 수수료 " + pctStr(x.svc || 0.164) + " + 결제 수수료 " + pctStr(x.pay || 0.033) + " + 그 수수료의 부가세 " + pctStr(x.vat || 0.1); }
+  if (ch === "store") { const x = R.store || {}; return "N페이 " + pctStr(x.npay || 0.01948) + " + 연동 " + pctStr(x.linked || 0.03) + " · 배송비에도 N페이 수수료"; }
+  if (ch === "tax") return "합계 기준 · 공급가 = 합계 ÷ 1.1 · 부가세 = 합계 − 공급가";
+  if (ch === "helper") { const x = R.helper || {}; return "원천징수 " + pctStr(x.withhold || 0.033) + " 공제 후 실수령"; }
+  return "수수료·부가세 없음 · 입력한 금액이 그대로 실수령";
+}
+
+/* 단일 화면 — 섹션 순서는 orderLoad("main"), 사용자가 순서 편집으로 변경 */
+function buildMain() {
+  const p = $("#panel-main"); p.innerHTML = "";
   const r = DATA.revenue || {};
-  const target = Number(r.target) || 5000000;
-  const floor = Number(r.floor) || 4150000;
+  const target = Number(r.target) || Number(DATA.target) || 5000000;
+  const floor = Number(r.floor) || Number(DATA.floor) || 4150000;
   REV = revLoad();
-  if (!state.month) state.month = new Date().getMonth() + 1;
-
-  const head = el("div", "panel-head");
-  head.innerHTML = "<div><h2>뉴랑 매출 현황</h2><p>" + esc(r.source || "") + " · 5채널 항목별 입력 → 월 합계·차트·전체 현황 자동 반영</p></div>";
-  head.appendChild(el("span", "badge b-accent", "엑셀·시트 수식 그대로"));
-  p.appendChild(head);
-
-  /* 요약 */
-  const agg = revAgg(REV);
   const nowM = new Date().getMonth() + 1;
-  const s1 = el("section", "sec"); s1.id = "rev-summary"; s1.dataset.nav = "1";
-  const kp = el("div", "kpis"); kp.style.marginBottom = "0";
+  if (!state.month) state.month = nowM;
+
+  /* ═══ 1. 항목 입력·수정 ═══ */
+  const sInput = el("section", "sec"); sInput.id = "sec-input"; sInput.dataset.nav = "1";
+  const ih = el("div", "sec-head");
+  const ihl = el("div", "sec-head-l");
+  ihl.appendChild(el("h3", "sec-title", "항목 입력·수정"));
+  ihl.appendChild(el("span", "badge b-accent", "채널별 수식 자동 계산"));
+  ih.appendChild(ihl);
+  const ihNote = el("span", "sec-sub", "채널을 고르면 그 채널 수식으로 바로 계산합니다");
+  ih.appendChild(ihNote);
+  sInput.appendChild(ih);
+
+  const form = el("div", "rev-form");
+  const fDate = el("input", "field field-date-sm"); fDate.id = "rev-date"; fDate.type = "date"; fDate.value = isoToday(); fDate.setAttribute("aria-label", "날짜");
+  fDate.title = "달력에서 날짜 선택";
+  const fCh = el("select", "inline-select ch-pick"); fCh.id = "rev-ch"; fCh.setAttribute("aria-label", "채널");
+  CH.forEach((c) => { const o = el("option", "", c.label); o.value = c.id; fCh.appendChild(o); });
+  const fItem = el("input", "field"); fItem.id = "rev-item"; fItem.placeholder = "내용 (예: 회사소개서 12p)"; fItem.setAttribute("aria-label", "내용");
+  const fGross = el("input", "field field-num"); fGross.id = "rev-gross"; fGross.inputMode = "numeric"; fGross.setAttribute("aria-label", "금액");
+  const fShip = el("input", "field field-num ship-field"); fShip.id = "rev-ship"; fShip.placeholder = "배송비"; fShip.inputMode = "numeric"; fShip.setAttribute("aria-label", "배송비");
+  const fAdd = el("button", "btn primary sm", "추가"); fAdd.type = "button";
+  form.append(fDate, fCh, fItem, fGross, fShip, fAdd);
+  sInput.appendChild(form);
+
+  const calcBox = el("div", "calc-box"); calcBox.id = "rev-calc";
+  sInput.appendChild(calcBox);
+
+  /* ═══ 2. 이번 달 요약 · 채널별 수익 ═══ */
+  const sSummary = el("section", "sec"); sSummary.id = "sec-summary"; sSummary.dataset.nav = "1";
+  const smh = el("div", "sec-head");
+  smh.appendChild(el("h3", "sec-title", nowM + "월 요약 · 채널별 수익"));
+  const goalBadge = el("span", "badge b-warn", "—");
+  smh.appendChild(goalBadge);
+  sSummary.appendChild(smh);
+
+  const kp = el("div", "kpis kpis-5");
   const kr = {};
   const kdefs = [
-    ["mRecv", nowM + "월 실수령", "정산·원천징수 후 실제로 받는 돈", true],
+    ["mRecv", nowM + "월 총 실수령", "정산·원천징수 후 실제로 받는 돈", true],
     ["unpaid", "미입금", "받아야 할 돈 · 눌러서 보기", false],
+    ["mTax", nowM + "월 과세 매출", "공급가 기준", false],
     ["mVat", nowM + "월 부가세(추정)", "크몽·스토어·계산서 · 헬퍼 3.3% 별도", false],
-    ["yRecv", "올해 누적 실수령", "연 누적 · 과세 매출은 아래 표", false],
+    ["yRecv", "올해 누적 실수령", "연 누적", false],
   ];
   kdefs.forEach(([k, l, s, primary]) => {
     const box = el("div", "kpi" + (primary ? " primary" : ""));
@@ -2991,7 +2686,7 @@ function buildRevenue() {
       box.addEventListener("click", () => {
         state.ledgerFilter = state.ledgerFilter === "unpaid" ? "all" : "unpaid";
         try { localStorage.setItem(K.ledger, state.ledgerFilter); } catch (e) {}
-        const sec = document.getElementById("rev-entries");
+        const sec = document.getElementById("sec-ledger");
         if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
         paintAll();
       });
@@ -2999,53 +2694,55 @@ function buildRevenue() {
     kr[k] = { v, sub };
     kp.appendChild(box);
   });
-  s1.appendChild(kp);
-  const strip = el("div", "mon-strip"); strip.id = "rev-strip";
-  s1.appendChild(strip);
-  p.appendChild(s1);
+  sSummary.appendChild(kp);
 
-  /* 월 선택 */
-  const s2 = el("section", "sec"); s2.id = "rev-month"; s2.dataset.nav = "1";
-  const sh = el("div", "sec-head");
-  sh.appendChild(el("h3", "sec-title", "월별 합계 · 12개월"));
-  const hint = el("span", "sec-sub", "월을 누르면 아래에서 그 달 항목을 고칩니다");
-  sh.appendChild(hint); s2.appendChild(sh);
-  const tblWrap = el("div", "table-scroll short");
-  const mt = el("table", "t month-table");
-  mt.innerHTML = "<thead><tr><th>월</th><th class='num'>건</th><th class='num'>총 실수령</th><th class='num'>과세 매출</th><th class='num'>현금</th><th class='num'>부가세</th><th class='num'>목표 대비</th></tr></thead>";
-  const mtb = el("tbody"); mt.appendChild(mtb); tblWrap.appendChild(mt); s2.appendChild(tblWrap);
-  p.appendChild(s2);
+  const gb = el("div", "goal-block");
+  const gTop = el("div", "goal-top"); gb.appendChild(gTop);
+  const gTrack = el("div", "goal-track"); gb.appendChild(gTrack);
+  const gLegend = el("div", "goal-bar-legend"); gb.appendChild(gLegend);
+  const gGrid = el("div", "ch-grid"); gb.appendChild(gGrid);
+  const gFoot = el("div", "goal-foot"); gb.appendChild(gFoot);
+  sSummary.appendChild(gb);
 
-  /* 차트 */
-  const s3 = el("section", "sec"); s3.id = "rev-chart"; s3.dataset.nav = "1";
-  const sh3 = el("div", "sec-head");
-  sh3.appendChild(el("h3", "sec-title", "월별 실수령 · 5채널"));
-  sh3.appendChild(el("span", "sec-sub", "점선: 생계선 " + manwon(floor) + " / 목표 " + manwon(target)));
-  s3.appendChild(sh3);
-  const chartBox = el("div", "chart-wrap"); s3.appendChild(chartBox);
-  const lg = el("div", "legend");
-  lg.innerHTML = CH.map((c) => '<span><i class="sw" style="background:' + c.color + '"></i>' + esc(c.label) + "</span>").join("") +
-    '<span><i class="sw-line" style="background:currentColor;opacity:.5"></i>생계선 ' + manwon(floor) + "</span>" +
-    '<span><i class="sw-line dash" style="background:currentColor;opacity:.5"></i>목표 ' + manwon(target) + "</span>";
-  s3.appendChild(lg);
-  p.appendChild(s3);
+  /* ═══ 3. 마감 레이더 ═══ */
+  const radarSec = buildRadar();
 
-  /* 항목 입력 */
-  const s4 = el("section", "sec"); s4.id = "rev-entries"; s4.dataset.nav = "1";
-  const sh4 = el("div", "sec-head");
-  sh4.appendChild(el("h3", "sec-title", "항목 입력 · 수정"));
+  /* ═══ 4. 이번 주 · 헬퍼 알바 ═══ */
+  const weekSec = el("section", "card card-wide week-card");
+  weekSec.id = "week"; weekSec.dataset.nav = "1";
+  const wh = el("div", "card-head");
+  wh.appendChild(el("h2", "card-title", "이번 주 · 헬퍼 알바"));
+  const info = el("span", "shift-info"); info.id = "shift-info";
+  wh.appendChild(info);
+  weekSec.appendChild(wh);
+  const strip = el("div", "week-strip"); strip.id = "week-strip";
+  weekSec.appendChild(strip);
+  weekSec.appendChild(el("div", "sec-sub", "날짜를 누르면 06:00–20:30 → 11:00–23:00 → 없음 순으로 바뀝니다. 알바 날은 방어 모드(D)로 목표를 최소화하세요."));
+
+  /* ═══ 5. 건별 매출 내역 ═══ */
+  const sLedger = el("section", "sec"); sLedger.id = "sec-ledger"; sLedger.dataset.nav = "1";
+  const lh = el("div", "sec-head");
+  const lhl = el("div", "sec-head-l");
+  lhl.appendChild(el("h3", "sec-title", "건별 매출 내역"));
   const monthBadge = el("span", "badge b-info", state.month + "월");
-  sh4.appendChild(monthBadge);
+  lhl.appendChild(monthBadge);
+  lh.appendChild(lhl);
+  const ltools = el("div", "ledger-tools");
+  const searchIn = el("input", "field ledger-search"); searchIn.type = "search"; searchIn.id = "ledger-search";
+  searchIn.placeholder = "내용 검색 (전체 월)"; searchIn.setAttribute("aria-label", "내용 검색");
+  searchIn.value = state.search || "";
+  searchIn.addEventListener("input", () => { state.search = searchIn.value; paintEntries(); });
   const filterBtn = el("button", "filter-chip", "미입금만 보기"); filterBtn.type = "button";
   filterBtn.addEventListener("click", () => {
     state.ledgerFilter = state.ledgerFilter === "unpaid" ? "all" : "unpaid";
     try { localStorage.setItem(K.ledger, state.ledgerFilter); } catch (e) {}
     paintAll();
   });
-  sh4.appendChild(filterBtn);
-  s4.appendChild(sh4);
+  ltools.append(searchIn, filterBtn);
+  lh.appendChild(ltools);
+  sLedger.appendChild(lh);
 
-  const bar = el("div", "edit-bar");
+  const editBar = el("div", "edit-bar");
   const resetBtn = el("button", "btn sm", "엑셀 원본으로 복원"); resetBtn.type = "button";
   resetBtn.addEventListener("click", () => {
     if (!confirm("입력·수정한 매출을 모두 지우고 엑셀 원본 항목으로 되돌립니다. 계속할까요?")) return;
@@ -3072,57 +2769,43 @@ function buildRevenue() {
     fr.readAsText(f);
   });
   impLabel.appendChild(imp);
-  bar.append(resetBtn, expBtn, impLabel);
-  s4.appendChild(bar);
-
-  /* 추가 폼 */
-  const form = el("div", "rev-form");
-  const fDate = el("input", "field field-date-sm"); fDate.placeholder = "MM/DD"; fDate.value = "";
-  fDate.setAttribute("aria-label", "날짜");
-  const fCh = el("select", "inline-select"); CH.forEach((c) => { const o = el("option", "", c.label); o.value = c.id; fCh.appendChild(o); });
-  const fItem = el("input", "field"); fItem.placeholder = "내용 (예: 회사소개서 12p)"; fItem.setAttribute("aria-label", "내용");
-  const fGross = el("input", "field field-num"); fGross.placeholder = "매출액"; fGross.inputMode = "numeric"; fGross.setAttribute("aria-label", "매출액");
-  const fShip = el("input", "field field-num ship-field"); fShip.placeholder = "배송비"; fShip.inputMode = "numeric"; fShip.setAttribute("aria-label", "배송비");
-  const fPrev = el("span", "form-preview", "");
-  const fAdd = el("button", "btn primary sm", "추가"); fAdd.type = "button";
-  fShip.hidden = fCh.value !== "store";
-  fCh.addEventListener("change", () => { fShip.hidden = fCh.value !== "store"; preview(); });
-  form.append(fDate, fCh, fItem, fGross, fShip, fAdd, fPrev);
-  s4.appendChild(form);
+  editBar.append(resetBtn, expBtn, impLabel);
+  sLedger.appendChild(editBar);
 
   const listBox = el("div", "entry-list");
-  s4.appendChild(listBox);
-  s4.appendChild(el("div", "note", r.footnote || ""));
-  p.appendChild(s4);
+  sLedger.appendChild(listBox);
+  sLedger.appendChild(el("div", "note", r.footnote || ""));
 
-  function preview() {
-    const g = digits(fGross.value), ship = digits(fShip.value);
-    if (!g) { fPrev.textContent = ""; return; }
-    const c = calc({ ch: fCh.value, gross: g, ship });
-    fPrev.textContent = "수수료 " + won(c.fee) + " · 정산 " + won(c.settle) + " · 순이익 " + won(c.net) + " · 부가세 " + won(c.vat);
-  }
-  [fGross, fShip].forEach((i) => i.addEventListener("input", preview));
-  function commit() {
-    const g = digits(fGross.value);
-    if (!g) { fGross.focus(); return; }
-    const dm = String(fDate.value || "").trim().match(/^(\d{1,2})\s*[\/.-]\s*(\d{1,2})$/);
-    const m = dm ? Math.min(12, Math.max(1, +dm[1])) : state.month;
-    const d = dm ? +dm[1] + "/" + +dm[2] : todayShort();
-    const e = { id: "e" + Date.now(), m, d, ch: fCh.value,
-      item: fItem.value.trim() || chDef(fCh.value).label, gross: g, ship: digits(fShip.value), memo: "", paid: true, ov: null };
-    REV.push(e);
-    state.month = m;
-    if (revSave(REV)) {
-      fGross.value = ""; fShip.value = ""; fItem.value = ""; fDate.value = "";
-      fPrev.textContent = "";
-      rebuild();
-      toast(chDef(e.ch).label + " " + won(g) + "원 추가 · " + m + "월 집계 갱신");
-      scheduleSave();
-    }
-  }
-  fAdd.addEventListener("click", commit);
-  [fItem, fGross].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }));
+  /* ═══ 6. 월별 합계 ═══ */
+  const s2 = el("section", "sec"); s2.id = "sec-month"; s2.dataset.nav = "1";
+  const sh = el("div", "sec-head");
+  sh.appendChild(el("h3", "sec-title", "월별 합계 · 12개월"));
+  sh.appendChild(el("span", "sec-sub", "월을 누르면 건별 내역이 그 달로 바뀝니다"));
+  s2.appendChild(sh);
+  const tblWrap = el("div", "table-scroll short");
+  const mt = el("table", "t month-table");
+  mt.innerHTML = "<thead><tr><th>월</th><th class='num'>건</th><th class='num'>총 실수령</th><th class='num'>과세 매출</th><th class='num'>현금</th><th class='num'>부가세</th><th class='num'>목표 대비</th></tr></thead>";
+  const mtb = el("tbody"); mt.appendChild(mtb); tblWrap.appendChild(mt); s2.appendChild(tblWrap);
 
+  /* ═══ 7. 차트 ═══ */
+  const s3 = el("section", "sec"); s3.id = "sec-chart"; s3.dataset.nav = "1";
+  const sh3 = el("div", "sec-head");
+  sh3.appendChild(el("h3", "sec-title", "월별 실수령 · 5채널"));
+  sh3.appendChild(el("span", "sec-sub", "점선: 생계선 " + manwon(floor) + " / 목표 " + manwon(target)));
+  s3.appendChild(sh3);
+  const chartBox = el("div", "chart-wrap"); s3.appendChild(chartBox);
+  const lg = el("div", "legend");
+  lg.innerHTML = CH.map((c) => '<span><i class="sw" style="background:' + c.color + '"></i>' + esc(c.label) + "</span>").join("") +
+    '<span><i class="sw-line" style="background:currentColor;opacity:.5"></i>생계선 ' + manwon(floor) + "</span>" +
+    '<span><i class="sw-line dash" style="background:currentColor;opacity:.5"></i>목표 ' + manwon(target) + "</span>";
+  s3.appendChild(lg);
+
+  /* ── 순서 편집 (기본 숨김) + 저장된 순서대로 배치 ── */
+  if (state.orderEdit) p.appendChild(orderEditor("main", () => { saveNow(); buildMain(); }));
+  const SECS = { input: sInput, summary: sSummary, radar: radarSec, week: weekSec, ledger: sLedger, month: s2, chart: s3 };
+  orderLoad("main").forEach((id) => { if (SECS[id]) p.appendChild(SECS[id]); });
+
+  /* ═══ 동작 ═══ */
   let pendingSave = null;
   function scheduleSave() {
     paintSaveChip("pending");
@@ -3134,57 +2817,155 @@ function buildRevenue() {
     revSave(REV);
   }
   function touch() { scheduleSave(); paintAll(); }
+  function rebuild() { buildMain(); }
 
-  function paintStrip(cur, a) {
-    const goal = target || 5000000;
-    const pct = goal ? (cur.recv / goal) * 100 : 0;
-    const floorPct = goal ? Math.min(100, (floor / goal) * 100) : 0;
-    const over = cur.recv >= floor;
-    strip.innerHTML = "";
-    const top = el("div", "strip-top");
-    top.innerHTML = '<b>' + nowM + '월</b><span class="strip-num">' + won(cur.recv) + '원<i> / 목표 ' + won(goal) + '원</i></span><span class="strip-pct">' + Math.round(pct) + '%</span>';
-    const bar = el("div", "strip-bar");
-    const fill = el("i"); fill.style.width = Math.min(100, pct) + "%";
-    if (over) fill.className = "ok";
-    const mark = el("span", "strip-mark"); mark.style.left = floorPct + "%"; mark.title = "생계 방어선 " + won(floor) + "원";
-    bar.append(fill, mark);
+  function preview() {
+    const ch = fCh.value;
+    fShip.hidden = ch !== "store";
+    fGross.placeholder = CH_FIELD[ch] || "금액";
+    const g = digits(fGross.value), ship = digits(fShip.value);
+    const c = calc({ ch, gross: g, ship });
+    const has = g > 0;
+    calcBox.innerHTML = "";
+    const hd = el("div", "calc-head");
+    hd.appendChild(el("span", "calc-ch", chDef(ch).label));
+    hd.appendChild(el("span", "calc-rule", rateNote(ch)));
+    calcBox.appendChild(hd);
+    const grid = el("div", "calc-grid");
+    let tiles;
+    if (ch === "kmong") tiles = [["결제금액", g], ["크몽 수수료", c.fee, "minus"], ["실수령 정산", c.settle, "sum"], ["부가세", c.vat], ["순이익(공급가)", c.net]];
+    else if (ch === "store") tiles = [["판매금액 + 배송비", g + ship], ["스토어 수수료", c.fee, "minus"], ["정산", c.settle, "sum"], ["부가세", c.vat], ["순이익(공급가)", c.net]];
+    else if (ch === "tax") tiles = [["합계 (부가세 포함)", g], ["공급가", c.net], ["부가세 10%", c.vat], ["실수령", c.settle, "sum"]];
+    else if (ch === "helper") tiles = [["알바비 (세전)", g], ["3.3% 원천징수", c.fee, "minus"], ["실수령", c.settle, "sum"]];
+    else tiles = [["받은 금액", g], ["실수령", c.settle, "sum"]];
+    tiles.forEach(([label, val, tone]) => {
+      const t = el("div", "calc-tile" + (tone ? " " + tone : ""));
+      t.appendChild(el("div", "calc-label", label));
+      const v = el("div", "calc-val"); v.innerHTML = has ? unitize(won(val) + "원") : "—";
+      t.appendChild(v);
+      grid.appendChild(t);
+    });
+    calcBox.appendChild(grid);
+    const tipText = !has ? "금액을 입력하면 채널 수식으로 바로 계산합니다."
+      : ch === "kmong" ? "결제금액 " + won(g) + "원 − 크몽 수수료 " + won(c.fee) + "원 = 실수령 " + won(c.settle) + "원"
+      : ch === "store" ? "판매 " + won(g) + "원 + 배송비 " + won(ship) + "원 − 스토어 수수료 " + won(c.fee) + "원 = 정산 " + won(c.settle) + "원"
+      : ch === "tax" ? "공급가 " + won(c.net) + "원 + 부가세 " + won(c.vat) + "원 = 합계 " + won(c.settle) + "원"
+      : ch === "helper" ? "세전 " + won(g) + "원 − 원천징수 " + won(c.fee) + "원 = 실수령 " + won(c.settle) + "원"
+      : "현금 " + won(g) + "원 = 실수령 " + won(c.settle) + "원 (증빙 없음)";
+    calcBox.appendChild(el("div", "calc-tip", tipText));
+  }
+  fCh.addEventListener("change", preview);
+  [fGross, fShip].forEach((i) => i.addEventListener("input", preview));
 
-    /* 오늘 진도(페이스) — 이번 달만 */
-    const today = new Date();
-    const isCur = nowM === today.getMonth() + 1;
-    const dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-    const pacePct = isCur ? Math.min(100, (today.getDate() / dim) * 100) : 100;
-    const proj = isCur && today.getDate() >= 3 ? Math.round((cur.recv / today.getDate()) * dim) : null;
-    if (isCur) {
-      const pace = el("span", "strip-pace");
-      pace.style.left = pacePct + "%";
-      pace.title = "오늘(" + today.getDate() + "일) 기준 진도 " + Math.round(pacePct) + "%";
-      bar.appendChild(pace);
+  function commit() {
+    const g = digits(fGross.value);
+    if (!g) { fGross.focus(); return; }
+    const dm = String(fDate.value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const m = dm ? Math.min(12, Math.max(1, +dm[2])) : state.month;
+    const d = dm ? (+dm[2]) + "/" + (+dm[3]) : todayShort();
+    const e = { id: "e" + Date.now(), m, d, ch: fCh.value,
+      item: fItem.value.trim() || chDef(fCh.value).label, gross: g, ship: digits(fShip.value), memo: "", paid: true, ov: null };
+    REV.push(e);
+    state.month = m;
+    try { localStorage.setItem(K.ledger, state.ledgerFilter); } catch (err) {}
+    if (revSave(REV)) {
+      fGross.value = ""; fShip.value = ""; fItem.value = ""; fDate.value = isoToday();
+      rebuild();
+      toast(chDef(e.ch).label + " " + won(g) + "원 추가 · " + m + "월 집계 갱신");
+      scheduleSave();
     }
+  }
+  fAdd.addEventListener("click", commit);
+  [fItem, fGross].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }));
 
-    const foot = el("div", "strip-foot");
-    foot.innerHTML =
-      '<span class="' + (over ? "ok" : "warn") + '">' + (over ? "방어선 넘김" : "방어선까지 " + manwon(Math.max(0, floor - cur.recv))) + "</span>" +
-      "<span>목표까지 " + manwon(Math.max(0, goal - cur.recv)) + "</span>" +
-      (proj != null ? '<span class="' + (proj >= floor ? "ok" : "warn") + '">월말 예상 ' + manwon(proj) + "</span>" : "") +
-      "<span>미입금 " + manwon(a.year.unpaid) + "</span>" +
-      "<span>부가세 " + manwon(cur.vat) + "</span>";
-    strip.append(top, bar, foot);
+  function paintGoal(cur) {
+    const recv = cur.recv;
+    const over = recv >= floor;
+    goalBadge.textContent = over ? "생계선 통과" : "생계선까지 " + manwon(Math.max(0, floor - recv)) + "원";
+    goalBadge.className = "badge " + (over ? "b-ok" : "b-warn");
+    const pct = target ? Math.min(100, (recv / target) * 100) : 0;
+    const now2 = new Date();
+    const dim = new Date(now2.getFullYear(), now2.getMonth() + 1, 0).getDate();
+    const dayPct = Math.round((now2.getDate() / dim) * 100);
+    const expect = Math.round((target * now2.getDate()) / dim);
+    const leftToGoal = Math.max(0, target - recv);
+
+    gTop.innerHTML =
+      '<div class="goal-facts">' +
+      '<span>목표 <b>' + won(target) + '원</b></span>' +
+      '<span>달성률 <b>' + Math.round(pct) + '%</b></span>' +
+      '<span>목표까지 <b>' + won(leftToGoal) + '원</b></span>' +
+      '<span>생계선 <b>' + won(floor) + '원</b>' + (over ? ' <em class="ok">통과</em>' : ' · <em class="warn">' + won(Math.max(0, floor - recv)) + '원 남음</em>') + '</span>' +
+      '</div>';
+
+    gTrack.innerHTML = "";
+    const bar = el("div", "goal-bar");
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", nowM + "월 " + won(recv) + "원 / 목표 " + won(target) + "원 · 채널별 누적 막대");
+    let acc = 0;
+    chMonthStats(REV, cur, nowM).forEach(({ c, amt: v }) => {
+      if (v <= 0) return;
+      const seg = el("i", "goal-seg");
+      const w = Math.max(0, Math.min(100 - acc, (v / target) * 100));
+      seg.style.width = w + "%";
+      seg.style.background = c.color;
+      seg.title = c.label + " " + won(v) + "원 (목표의 " + Math.round((v / target) * 100) + "%)";
+      bar.appendChild(seg);
+      acc += w;
+    });
+    gTrack.appendChild(bar);
+    if (floor > 0 && floor < target) {
+      const fl = el("span", "goal-mark floor"); fl.style.left = (floor / target * 100) + "%";
+      fl.title = "생계선 " + won(floor) + "원"; gTrack.appendChild(fl);
+    }
+    const pace = el("span", "goal-mark pace"); pace.style.left = Math.min(100, dayPct) + "%";
+    pace.title = "오늘(" + now2.getDate() + "일) 권장 진도 " + dayPct + "% · 예상 " + won(expect) + "원";
+    gTrack.appendChild(pace);
+
+    gLegend.innerHTML = '<span><i class="lg-mark floor"></i>생계선 ' + manwon(floor) + '</span>' +
+      '<span><i class="lg-mark pace"></i>오늘 ' + dayPct + '% 진도</span>' +
+      '<span>목표 ' + manwon(target) + ' · 남은 ' + Math.max(0, dim - now2.getDate()) + '일</span>';
+
+    gGrid.innerHTML = "";
+    chMonthStats(REV, cur, nowM).forEach(({ c, amt: v, count }) => {
+      const share = target ? (v / target) * 100 : 0;
+      const cell = el("div", "ch-cell" + (v > 0 ? "" : " is-zero"));
+      const top = el("div", "ch-top");
+      top.innerHTML = '<i class="cdot" style="background:' + c.color + '"></i><span class="ch-name">' + esc(c.short) + "</span>";
+      top.appendChild(el("span", "ch-cnt", count + "건"));
+      cell.appendChild(top);
+      const val = el("div", "ch-val"); val.innerHTML = unitize(won(v) + "원");
+      cell.appendChild(val);
+      cell.appendChild(el("div", "ch-sub", v <= 0 ? "입금 없음" : (share > 0 && share < 1 ? "목표의 <1%" : "목표의 " + Math.round(share) + "%")));
+      gGrid.appendChild(cell);
+    });
+
+    const gapNow = recv - expect;
+    gFoot.innerHTML = "<span>오늘 기준 예상 <b>" + manwon(expect) + "</b> · 실제 <b>" + manwon(recv) + "</b> (" +
+      (gapNow >= 0 ? "+" : "−") + manwon(Math.abs(gapNow)) + ")</span>" +
+      "<span>하루 <b>" + manwon(leftToGoal / Math.max(1, dim - now2.getDate())) + "</b> 이면 목표</span>";
+    const jump = el("button", "btn sm goal-jump", "건별 내역 보기 ↓"); jump.type = "button";
+    jump.addEventListener("click", () => { const t = document.getElementById("sec-ledger"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    gFoot.appendChild(jump);
   }
 
   function paintAll() {
     const a = revAgg(REV);
-    const cur = a.months[Math.min(11, Math.max(0, nowM - 1))];
+    const cur = a.months[nowM - 1];
     const unpaidN = REV.filter((e) => e.paid === false).length;
     kr.mRecv.v.innerHTML = unitize(manwon(cur.recv));
     kr.mRecv.sub.textContent = won(cur.recv) + "원 · " + cur.count + "건" + (cur.unpaid ? " · 미입금 " + manwon(cur.unpaid) + " 포함" : "");
     kr.unpaid.v.innerHTML = unitize(manwon(a.year.unpaid));
     kr.unpaid.sub.textContent = unpaidN + "건 · 눌러서 미입금만 보기";
+    kr.mTax.v.innerHTML = unitize(manwon(cur.taxable));
+    kr.mTax.sub.textContent = "공급가 기준 · 비노출 현금 " + manwon(cur.cash);
     kr.mVat.v.innerHTML = unitize(manwon(cur.vat));
     kr.mVat.sub.textContent = "올해 " + manwon(a.year.vat) + " · 신고 전 추정";
     kr.yRecv.v.innerHTML = unitize(manwon(a.year.recv));
-    kr.yRecv.sub.textContent = won(a.year.recv) + "원 · " + a.year.count + "건 · 과세 " + manwon(a.year.taxable);
-    paintStrip(cur, a);
+    kr.yRecv.sub.textContent = won(a.year.recv) + "원 · " + a.year.count + "건";
+
+    paintGoal(cur);
+
     chartBox.innerHTML = chartSVG(a.months, floor, target, state.month);
     monthBadge.textContent = state.month + "월 · " + a.months[state.month - 1].count + "건";
 
@@ -3192,8 +2973,8 @@ function buildRevenue() {
     a.months.forEach((m) => {
       const tr = el("tr");
       if (m.m === state.month) tr.className = "sel";
-      tr.title = "눌러서 " + m.m + "월 항목 보기";
-      tr.addEventListener("click", () => { state.month = m.m; paintEntries(); paintAll(); });
+      tr.title = "눌러서 " + m.m + "월 내역 보기";
+      tr.addEventListener("click", () => { state.month = m.m; paintAll(); });
       const td = el("td");
       td.appendChild(el("b", "", m.m + "월"));
       tr.appendChild(td);
@@ -3228,8 +3009,13 @@ function buildRevenue() {
 
   function paintEntries() {
     listBox.innerHTML = "";
-    const all = REV.filter((e) => e.m === state.month).sort((a, b) => String(a.d).localeCompare(String(b.d)));
-    const rows = state.ledgerFilter === "unpaid" ? all.filter((e) => e.paid === false) : all;
+    const q = String(state.search || "").trim().toLowerCase();
+    const rows = REV.map((e, i) => ({ e, i }))
+      .filter(({ e }) => q || e.m === state.month)
+      .sort((A, B) => (A.e.m - B.e.m) || String(A.e.d).localeCompare(String(B.e.d), "ko", { numeric: true }))
+      .map((x) => x.e)
+      .filter((e) => (state.ledgerFilter === "unpaid" ? e.paid === false : true))
+      .filter((e) => (!q ? true : (String(e.item || "") + " " + String(e.memo || "") + " " + chDef(e.ch).label).toLowerCase().includes(q)));
     filterBtn.classList.toggle("on", state.ledgerFilter === "unpaid");
     filterBtn.textContent = state.ledgerFilter === "unpaid" ? "미입금만 · 해제 ✕" : "미입금만 보기";
     const mh = el("div", "entry-head");
@@ -3237,33 +3023,39 @@ function buildRevenue() {
     listBox.appendChild(mh);
     if (!rows.length) {
       const e0 = el("div", "ledger-empty");
-      e0.appendChild(el("div", "", state.ledgerFilter === "unpaid" ? state.month + "월 미입금 항목이 없습니다." : state.month + "월 항목이 없습니다."));
-      const go = el("button", "btn sm primary", state.ledgerFilter === "unpaid" ? "전체 항목 보기" : "＋ 첫 항목 추가");
+      const msg = q ? "'" + state.search.trim() + "' 검색 결과가 없습니다." : state.ledgerFilter === "unpaid" ? state.month + "월 미입금 항목이 없습니다." : state.month + "월 항목이 없습니다.";
+      e0.appendChild(el("div", "", msg));
+      const go = el("button", "btn sm primary", q ? "검색 지우기" : state.ledgerFilter === "unpaid" ? "전체 항목 보기" : "＋ 첫 항목 추가");
       go.type = "button";
       go.addEventListener("click", () => {
+        if (q) { state.search = ""; searchIn.value = ""; paintEntries(); return; }
         if (state.ledgerFilter === "unpaid") { state.ledgerFilter = "all"; try { localStorage.setItem(K.ledger, "all"); } catch (e) {} paintAll(); return; }
-        const f = $(".rev-form input.field:not(.field-num)");
-        if (f) { f.scrollIntoView({ block: "center" }); f.focus(); }
+        if (fGross) { fGross.scrollIntoView({ block: "center" }); fGross.focus(); }
       });
       e0.appendChild(go);
       listBox.appendChild(e0);
     }
     rows.forEach((e) => listBox.appendChild(entryRow(e)));
-    const sum = rows.reduce((acc, e) => { const a = calc(e); acc.recv += a.settle; acc.net += a.net; acc.vat += a.vat; return acc; }, { recv: 0, net: 0, vat: 0 });
+    const sum = rows.reduce((acc, e) => { const a = calc(e); acc.recv += a.settle; acc.net += a.net; acc.vat += a.vat; acc.gross += Number(e.gross) || 0; acc.ship += Number(e.ship) || 0; acc.fee += a.fee; return acc; }, { recv: 0, net: 0, vat: 0, gross: 0, ship: 0, fee: 0 });
     const tot = el("div", "entry-total");
-    tot.innerHTML = "<span></span><span>" + rows.length + "건</span><span>" + state.month + "월 합계</span><span class='num'>" +
-      won(rows.reduce((x, e) => x + (Number(e.gross) || 0), 0)) + "</span><span class='num'>" +
-      won(rows.reduce((x, e) => x + (Number(e.ship) || 0), 0)) + "</span><span class='num'>" +
-      won(rows.reduce((x, e) => x + calc(e).fee, 0)) + "</span><span class='num'>" +
-      won(sum.recv) + "</span><span class='num'>" + won(sum.net) + "</span><span class='num'>" + won(sum.vat) + "</span><span></span>";
+    tot.innerHTML = "<span></span><span>" + rows.length + "건</span><span>" + (q ? "검색 결과" : state.month + "월 합계") + "</span><span class='num'>" +
+      won(sum.gross) + "</span><span class='num'>" + won(sum.ship) + "</span><span class='num'>" + won(sum.fee) +
+      "</span><span class='num'>" + won(sum.recv) + "</span><span class='num'>" + won(sum.net) + "</span><span class='num'>" + won(sum.vat) + "</span><span></span>";
     listBox.appendChild(tot);
   }
 
   function entryRow(e) {
     const a = calc(e);
     const row = el("div", "entry-row" + (e.ov ? " has-ov" : ""));
-    const d = el("input", "inline-input date-in"); d.value = e.d || ""; d.placeholder = "MM/DD"; d.setAttribute("aria-label", "날짜");
-    d.addEventListener("change", () => { e.d = d.value.trim(); touch(); });
+    const d = el("input", "inline-input date-in"); d.type = "date"; d.value = dToISO(e); d.setAttribute("aria-label", "날짜"); d.title = "달력에서 날짜 선택";
+    d.addEventListener("change", () => {
+      const mm = String(d.value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!mm) return;
+      const prevM = e.m;
+      e.m = Math.min(12, Math.max(1, +mm[2])); e.d = (+mm[2]) + "/" + (+mm[3]);
+      touch();
+      if (e.m !== prevM) toast(mmdd(d.value).replace(/^0/, "") + " · " + e.m + "월 내역으로 옮겼습니다", 1800);
+    });
     const chSel = el("select", "inline-select ch-sel" + (chDef(e.ch).on ? "" : " cash"));
     CH.forEach((c) => { const o = el("option", "", c.short); o.value = c.id; chSel.appendChild(o); });
     chSel.value = e.ch;
@@ -3341,9 +3133,9 @@ function buildRevenue() {
     return row;
   }
 
-  function rebuild() { buildRevenue(); }
+  preview();
   paintAll();
-  observeActive();
+  buildWeekStrip();
 }
 
 /* 차트 — 5채널 적층 + 생계선·목표선 */
@@ -3355,7 +3147,7 @@ function chartSVG(months, floor, target, sel) {
   const top = Math.ceil(maxV / step) * step;
   const n = months.length, slot = plotW / n, bw = Math.min(58, slot * 0.6);
   const y = (v) => PT + plotH - (v / top) * plotH;
-  let s = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="auto" role="img" aria-label="월별 실수령 막대 차트" style="display:block">';
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="월별 실수령 막대 차트" style="display:block;height:auto">';
   for (let v = 0; v <= top; v += step) {
     s += '<line x1="' + PL + '" y1="' + y(v) + '" x2="' + (W - PR) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity="0.1"/>';
     s += '<text x="' + (PL - 10) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="currentColor" opacity="0.5">' + (v ? Math.round(v / 10000) + "만" : "0") + "</text>";
@@ -3422,16 +3214,13 @@ function exportAll() {
     v: 3, savedAt: new Date().toISOString(),
     revenue: loadLS(K.rev, null),
     radar: radarLoad(),
-    job: loadLS(K.job, null),
-    naver: naverLoad(),
     shift: shiftLoad(),
     defense: defenseLoad(),
-    adminManual: loadLS(K.adm + "_man", {}),
   };
   downloadJSON(payload, "ops-backup-v3");
   try { localStorage.setItem(K.backup, JSON.stringify({ lastAt: new Date().toISOString(), changes: 0 })); } catch (e) {}
   paintBackupAge();
-  toast("매출·마감·구직·네이버 기록을 한 파일로 백업했습니다.");
+  toast("매출·마감·이번 주 설정을 한 파일로 백업했습니다.");
 }
 
 /* ── 키보드 ── */
@@ -3445,24 +3234,12 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "t" || e.key === "T") { toggleTheme(); return; }
   if (e.key === "d" || e.key === "D") { toggleDefenseMode(); return; }
   if (e.key === "r" || e.key === "R") {
-    if (state.tab !== "revenue") setTab("revenue");
-    setTimeout(() => { const f = $(".rev-form input.field:not(.field-num)"); if (f) { f.scrollIntoView({ block: "center" }); f.focus(); } }, 80);
+    setTimeout(() => { const f = $("#rev-gross"); if (f) { f.scrollIntoView({ block: "center" }); f.focus(); } }, 80);
     return;
-  }
-  if (e.key === "n" || e.key === "N") {
-    if (state.tab !== "overview") setTab("overview");
-    setTimeout(() => { const i = $("#ledger-input"); if (i) { i.focus(); i.scrollIntoView({ block: "center", behavior: "smooth" }); } }, 60);
-    return;
-  }
-  if (/^[1-2]$/.test(e.key) && !e.altKey) {
-    const t = (DATA.tabs || [])[Number(e.key) - 1];
-    if (t) setTab(t.id);
   }
 });
 
 /* ── 시작 ── */
-window.addEventListener("resize", () => { clearTimeout(window.__segT); window.__segT = setTimeout(moveSegInd, 120); });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveSegInd());
 (function boot() {
   paintThemeBtn();
   state.defenseMode = localStorage.getItem(K.defenseMode) === "1";
