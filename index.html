@@ -1374,6 +1374,55 @@ html[data-theme="dark"] .entry-row .ch-sel.e88 { border-color: rgba(251, 191, 36
 }
 .sync-warn-banner .sw-text { min-width: 0; flex: 1 1 260px; word-break: keep-all; }
 .sync-warn-banner b { color: var(--ink); font-weight: 750; }
+
+/* ═══════════════════════════════════════════════════
+   v7.7 — 연도 선택기 (2026·2027·2028 …) · 빈 연도 안내
+   ═══════════════════════════════════════════════════ */
+.year-bar {
+  display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.year-tabs {
+  display: inline-flex; align-items: center; gap: 2px; padding: 4px;
+  background: var(--surface-sub); border: 1px solid var(--line-2); border-radius: 12px;
+  max-width: 100%; overflow-x: auto; scrollbar-width: none;
+}
+.year-tabs::-webkit-scrollbar { display: none; }
+.year-tab {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 36px; padding: 0 13px; border: none; border-radius: 9px;
+  background: transparent; color: var(--ink-2); font-size: 14px; font-weight: 650;
+  letter-spacing: -.015em; white-space: nowrap; cursor: pointer; flex: none;
+  font-variant-numeric: tabular-nums;
+  transition: background .14s var(--ease), color .14s var(--ease), box-shadow .14s var(--ease);
+}
+.year-tab:hover { color: var(--ink); }
+.year-tab.on { background: var(--surface); color: var(--ink); font-weight: 750; box-shadow: var(--shadow); }
+.year-tab .y-cnt { font-size: 11.5px; font-weight: 650; color: var(--ink-4); }
+.year-tab.on .y-cnt { color: var(--accent-strong); }
+.year-hint { font-size: 12px; color: var(--ink-4); }
+
+.empty-year {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap;
+  background: var(--surface); border: 1px dashed var(--accent-line); border-radius: var(--radius-sm);
+  padding: 13px 16px; box-shadow: var(--shadow);
+}
+.empty-year .ey-text { min-width: 0; flex: 1 1 240px; }
+.empty-year .ey-title { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+.empty-year .ey-title b { color: var(--ink); font-weight: 750; }
+.empty-year .ey-sub { margin-top: 2px; font-size: 12.5px; color: var(--ink-3); line-height: 1.55; word-break: keep-all; }
+
+@media (max-width: 640px) {
+  .year-bar { margin-bottom: 12px; gap: 6px 10px; }
+  .year-tabs { width: 100%; }
+  .year-tab { flex: 1 0 auto; height: 38px; padding: 0 12px; font-size: 14px; }
+  .year-hint { display: none; }
+  .empty-year { padding: 12px 13px; }
+  .empty-year .btn { width: 100%; }
+}
+@media print {
+  .year-bar { display: none !important; }
+}
 </style>
 </head>
 <body>
@@ -1406,6 +1455,8 @@ html[data-theme="dark"] .entry-row .ch-sel.e88 { border-color: rgba(251, 191, 36
   </header>
 
   <main class="main">
+    <!-- v7.7 연도 선택기 (2026년·2027년·2028년 … 데이터·올해+1년까지 자동 확장) -->
+    <div class="year-bar" id="year-bar"></div>
     <div id="panel-main" class="panel" role="main"></div>
 
     <footer class="foot">
@@ -1419,7 +1470,7 @@ html[data-theme="dark"] .entry-row .ch-sel.e88 { border-color: rgba(251, 191, 36
 
 <script id="gas-src" type="text/plain">
 /**
- * 뉴랑 매출현황 — 대시보드 ↔ 시트 자동 동기화 (v1.3)
+ * 뉴랑 매출현황 — 대시보드 ↔ 시트 자동 동기화 (v1.4)
  *
  * 설치 3단계
  *   1) 시트에서 [확장 프로그램] → [Apps Script] → 기존 코드 지우고 이 코드 전체 붙여넣기 → 저장
@@ -1430,6 +1481,10 @@ html[data-theme="dark"] .entry-row .ch-sel.e88 { border-color: rgba(251, 191, 36
  *   기존 시트의 '헬퍼 알바'는 '기타'와 같은 etc(3.3%)로 읽어 옵니다(하위 호환).
  * v1.3 (2026-12-30): '기타소득 (8.8%)' 채널 추가 — 소득세 8% + 지방소득세 0.8%(소득세의 10%),
  *   원 단위 절사(ROUNDDOWN) · 부가세 0원. 기존 시트의 채널·수식·데이터는 그대로입니다.
+ * v1.4 (2027-01-01): '연도' 열을 맨 끝(P열, 16번째)에 추가 — 2027년 이후 항목도 같은 '매출 항목' 탭에
+ *   연도와 함께 저장됩니다. 기존 A~O열·수식·데이터는 그대로이고, 처음 실행할 때 P열에 '연도' 머리글과
+ *   기존 행의 연도(날짜 셀에 연도가 있으면 그 연도, 없으면 2026)를 한 번만 채워 넣습니다.
+ *   v1.3 이하 대시보드와도 호환됩니다(연도 필드가 없으면 2026으로 기록).
  * 이 파일은 '뉴랑 매출현황' 시트에 종속(bound)된 스크립트로 쓰는 것을 기준으로 합니다.
  */
 
@@ -1439,10 +1494,10 @@ var CFG = {
   ENTRY: '매출 항목',
   LOG: '연동 로그',
   TZ: 'Asia/Seoul',
-  VERSION: '1.3',
-  HEAD: ['월', '날짜', '채널', '항목', '공급가', '배송비', '수수료', '실수령', '공급가액', '부가세', '메모', '입금', '정산 조정', 'ID', '수정일시']
+  VERSION: '1.4',
+  HEAD: ['월', '날짜', '채널', '항목', '공급가', '배송비', '수수료', '실수령', '공급가액', '부가세', '메모', '입금', '정산 조정', 'ID', '수정일시', '연도']
 };
-var C = { m: 1, d: 2, ch: 3, item: 4, gross: 5, ship: 6, fee: 7, settle: 8, supply: 9, vat: 10, memo: 11, paid: 12, adj: 13, id: 14, upd: 15 };
+var C = { m: 1, d: 2, ch: 3, item: 4, gross: 5, ship: 6, fee: 7, settle: 8, supply: 9, vat: 10, memo: 11, paid: 12, adj: 13, id: 14, upd: 15, y: 16 };
 /* v1.3: '기타소득 (8.8%)' 채널 추가 · '해외 플랫폼 (영세율 0%)'(v1.2) · '헬퍼 알바'는 '기타'(etc, 3.3%)로 통합 호환 */
 var CH_FROM = { kmong: '크몽', store: '스마트스토어', tax: '세금계산서', etc: '기타', helper: '기타', etc88: '기타소득 (8.8%)', global: '해외 플랫폼', cash: '현금·무증빙' };
 var CH_TO = { '크몽': 'kmong', '스마트스토어': 'store', '세금계산서': 'tax', '헬퍼 알바': 'etc', '기타': 'etc', '기타소득 (8.8%)': 'etc88', '기타소득 8.8%': 'etc88', '기타소득': 'etc88', '기타8.8': 'etc88', '해외 플랫폼': 'global', '해외 플랫폼 (영세율 0%)': 'global', '해외': 'global', '현금·무증빙': 'cash' };
@@ -1526,6 +1581,34 @@ function fmtDateCell(v) {
 }
 
 /* ── 시트 접근 ─────────────────────────────── */
+/* v1.4 — 날짜 셀 값에서 연도 추출: Date면 서울 시간대 연도, 문자열에 4자리 연도가 있으면 그것, 없으면 2026 */
+function rowYear(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    if (!isNaN(v.getTime())) return Number(Utilities.formatDate(v, CFG.TZ, 'yyyy'));
+  }
+  var m = String(v == null ? '' : v).match(/(\d{4})/);
+  if (m) { var y = Number(m[1]); if (y >= 2000 && y <= 2100) return y; }
+  return 2026;
+}
+/* v1.4 — 기존 시트(v1.3 이하)에 '연도' 열이 없으면 맨 끝 P열에만 머리글과 기존 행 연도를 채운다.
+   A~O열과 수식은 건드리지 않는다(수식은 $C·$E·$F·$G·$H·$I·$J·$M 열 참조 그대로). */
+function ensureYearCol(sh) {
+  try {
+    var head = String(sh.getRange(1, C.y).getValue()).trim();
+    var last = lastDataRow(sh);
+    if (head === '연도') return;
+    sh.getRange(1, C.y).setValue('연도').setFontWeight('bold');
+    if (last >= 2) {
+      var dates = sh.getRange(2, C.d, last - 1, 1).getValues();
+      var ids = sh.getRange(2, C.id, last - 1, 1).getValues();
+      var years = [];
+      for (var i = 0; i < dates.length; i++) {
+        years.push([String(ids[i][0]).trim() ? rowYear(dates[i][0]) : '']);
+      }
+      sh.getRange(2, C.y, years.length, 1).setValues(years);
+    }
+  } catch (err) {}
+}
 function entrySheet(ss) {
   var sh = ss.getSheetByName(CFG.ENTRY);
   if (!sh) {
@@ -1533,6 +1616,7 @@ function entrySheet(ss) {
     sh.getRange(1, 1, 1, CFG.HEAD.length).setValues([CFG.HEAD]).setFontWeight('bold');
     sh.setFrozenRows(1);
   }
+  ensureYearCol(sh);
   return sh;
 }
 
@@ -1578,6 +1662,8 @@ function vatFormula(r) {
 function rowValues(e, r, stamp) {
   var ship = num(e.ship);
   var adj = (e.adj === 0 || e.adj) ? num(e.adj) : '';
+  var yr = Math.round(num(e.y));
+  if (!(yr >= 2000 && yr <= 2100)) yr = 2026;
   return [
     num(e.m) || 1,
     String(e.d || ''),
@@ -1593,7 +1679,8 @@ function rowValues(e, r, stamp) {
     e.paid === false ? '미입금' : '입금',
     adj,
     String(e.id || ''),
-    stamp || now()
+    stamp || now(),
+    yr
   ];
 }
 
@@ -1698,7 +1785,9 @@ function pull(ss) {
       ship: num(row[C.ship - 1]),
       memo: String(row[C.memo - 1]),
       paid: String(row[C.paid - 1]) !== '미입금',
-      adj: String(row[C.adj - 1]) === '' ? '' : num(row[C.adj - 1])
+      adj: String(row[C.adj - 1]) === '' ? '' : num(row[C.adj - 1]),
+      /* v1.4 — P열 연도. 비어 있으면(구버전 행) 날짜 셀의 연도 → 없으면 2026 */
+      y: (function () { var yy = Math.round(num(row[C.y - 1])); return (yy >= 2000 && yy <= 2100) ? yy : rowYear(row[C.d - 1]); })()
     });
   }
   return { ok: true, action: 'pull', entries: entries, rows: entries.length };
@@ -1745,6 +1834,8 @@ function sortRows() {
   var range = sh.getRange(2, 1, last - 1, CFG.HEAD.length);
   var v = range.getValues();
   v.sort(function (a, b) {
+    var ya = Math.round(num(a[C.y - 1])) || 2026, yb = Math.round(num(b[C.y - 1])) || 2026;
+    if (ya !== yb) return ya - yb;
     var ma = num(a[0]), mb = num(b[0]);
     if (ma !== mb) return ma - mb;
     var da = num(String(fmtDateCell(a[1])).split('/')[1]) || 0;
@@ -1779,7 +1870,7 @@ function openLog() {
 
 <script>
 /* ═══════════════════════════════════════════════════
-   NEWRANG REVENUE — v7.5 (단일 화면)
+   NEWRANG REVENUE — v7.7 (단일 화면 · 연도 분리)
    항목 입력·수정 → 월 요약·세금 구분(접기/펼치기) → 목표·채널별 합계 → 건별 내역 → 월별 합계 → 차트
    라이트 기본(다크 토글) · 구글 시트('뉴랑 매출현황') 자동 동기화 · 순서 편집(localStorage)
    v7.2: 시트 날짜 셀(Date/ISO 문자열) → "M/D" 정규화
@@ -1806,9 +1897,19 @@ function openLog() {
                내부 스크롤 중·입력칸 선택 중에는 닫지 않음 · 90px 이상 또는 빠른 플릭 · ESC·바깥 클릭 유지)
             ③ 시트 동기화 부분 반영 가드 — bulk 응답 written !== 전체 건수면 초록불 대신 경고 배너·토스트·오류 칩
                (시트에 일부만 기록된 경우를 조용히 성공으로 처리하지 않는다 · 타임아웃 안내 보강)
+   v7.7: 연도 분리 — 해가 바뀌어도 기존 항목 날짜가 밀리지 않게 항목마다 연도 y 저장
+         · y 없는 기존 항목(암호화 PAYLOAD·localStorage·백업 JSON·시트)은 전부 2026년으로 귀속
+         · dToISO()가 오늘 연도(new Date().getFullYear())를 쓰지 않고 항목의 y를 사용
+         · parseSheetYear()로 날짜 문자열에 든 연도(2027-01-05 · Sat Jan 05 2027 · 2027. 1. 5. 등)를 보존
+         · 상단 연도 선택기 2026년·2027년·2028년(데이터 최대 연도·올해+1년까지 자동 확장 · localStorage 기억)
+         · 모든 집계·세금 요약·목표·차트·월별 표·건별 내역은 선택 연도(ySel)만 계산 — 연도 간 혼입 없음
+         · 새 항목 달력 기본 날짜 = 선택 연도(올해면 오늘, 아니면 그 해 1월 1일)
+         · Apps Script v1.4(맨 끝 연도 열 P · 기존 15열·수식 불변) · v1.3에서는 2027년 이후 항목 전송 보류 + 안내 배너
    ═══════════════════════════════════════════════════ */
+const APP_VERSION = "v7.7";
+const BASE_YEAR = 2026;   // v7.7 — y가 없는 기존 항목(175건·PAYLOAD)이 속한 연도
 const PAYLOAD = {"v": 1, "iter": 310000, "salt": "hpkYwM6SeeIPI7W3zZ6oNg==", "iv": "BhVzm147VrM8bKgL", "ct": "R5j2L7pcPITBXResodunmHx3doVQ1d2sKr597f3zR1UAoxFkwY444FwAvGMt6+pN5KQMnaK1cKTxmjT5sqC6Yr7lbkBXLw4OeJsamRBFRac4vc898ciZdOgVaPpoZWsRVw/Stsc4rlhFRixODExwj/0vkz4aF8gTrkr+gifg6KfG0pNEdLXQt3YLi2oGqa0X8mAFLprS72KzJhoCcemORG6FCqVbeMrOyytu0qV8QV7JjazLTBe1ncOmmllbxbpdnS5JZW9O8WpzbM/+aOqxYMSX6zE3ztDAIM57tzsXu5TYbh011vQ4cwZHTWmPdX6T8lC8w5ANpD6FrJtd/PwrPYG4plNnl/d0YuBis7Q96J0XzmRcKiNazHk3NnlwJIIE8deF0m+RoQfxvLsgPIXLfKgp5QMLv7hhZYr9TSSNJMCPYUQHJJ06044iVlegYOvww1C06MjAz3PC9MUZTKxwlpoDlMABNPeshpz3cR2n15se6+ngfhqC4UTqSVx/xwqmjorqxZEOgT+BNNFENSkTJbfh4BhmSs+l9wl017cdluuPpz4Twkd+E2+8/pt4GOERnE7/gAd64SzsIIzGd8ZTKmNrrY6n2NQX1e/00hvBeUt7x7QoVe4R/l2KvnP20B6zvwXicxhC3Q3wXrHag+FVQURQf73mkb8bWVFt0BBKsckcTi0ADYSQ1cr8nrY3UinZOZvxZCPwEheI24XdloZ2Emd+zz71idy4sAZPumw7KEYnUYa585f8LMwhtR+A3nfVYcdNQn2n88Jk0hj3juK5YTUc3xH2HRxFKdwaYgZrs6QS0+8W0v7kKnuUi3WSmpT9AmnEGkuop2fkgKOoxLppGhbnuutVNj+pNK3gyLxOKbDS/NFSAqoWqGtLg7wgrqAKMAsorshrbVhg7Bv7a74nYSfTyQ39dM1WO3QD8e9Vq3fWNT8B5m/tHWOAFls69vGOU+bQkEHZj9jj37zBEjzDWMRyWylwV16JVzmcSsIQIufEq/HrrkmtCeKrMgPuawfu78UsjV1F0CDbuAWRwRcMMx0S0fiYqA1YinFhd1LuVuHQSGAyrHb8lo/xLIzpHkU+R5pmW9cESIlTdFNKv+e8o5ruzlQqRuoX7lmtn/QUlzMYWplE43XfCaIFSoM0kxvVbKjwiY0fFCgLQMOepZJOLxlFI4ixNNPJqlCVkiZm8BdUqOqj260BoPcFrEXDXJ+eErSW24r4nyYhSMmukDtqkX1s6JJ9DV0xZ27/aDmRFHWpuBW3i6whSY/54nwQaM7dD9Cv0lEURuu5svZ1eSXNy8AJOCygeSCUCSewzo342l7Tpbc+fwcATy+atY1ocnVrRBXOk/BMhfSxYF5u6/54PwBVPdwuPk7IvC3YEnn6mmbIYq6ng1JH3q9ZgLxv/vvITQl+DdBo1YQDwlIhHivX+e4wB1u5p/LT7dvB0PFgn3ZNH+iZ5LT5XO8CXnjXJbDbLDhtb5OEMwQU6CLNYSt8IQ/RAD7yezgGO3mU7uheF4s6x+2JCAAoLep7EDce9tmPh09cGykaXDh8LL7nEb9t7SieNO7zU86/yo91zYqWsKfNPKuv0G+NkiuHeF+4pd8rm9zw6TUCvPisNsZdSG6FA8fOluUq8k2km0EarE76Y8Q4XctT1uhXywt9UGrsGPxA5/D29Q1UsSIV5TNioH0PlbxuzTywpFHx8M6YQZ7fGMFJL+VyUopw1b5BweUtUo1npROHRNg0W0oPZUirt2J/7Gm9U7FG0fyQ+m6uos7HckyAMd7Wi030hECED2pIkAo+XcL66zLp+Jx8ilp7JJr5wa0kj/H5PVtlwtO4XfouDbiljYRh1YDKwuFb+vHmKvKMH5Zo4FrCyKit/UhVSk+clLOxu1YHfu0VNyjd31/FMfwTTc8J6RRTnH9DReMlZ04v5P68E0qvuK8VFwvYh2M/QFD/GbmnVYenFW/9ZHaj77kA3GxPVQzgtsIldJg8XPVFHARyQswm3HQhIDSID5IOt0ZZSYKr/v3tTbQWC5Cjj82U5xnRdJvxd7ioMk9KrnjMEI5oCrGPAgzsrQCTYI8hyABJK7MmcNkk69vSqR74NhU7RYVtHlQE0Kk3sUL6yw033z+bn3zBwzPNo0mtTRWdI9mNpkUOH+RMsb78w2rXTJQRHe59BaVMcyNfoEOkpAW9k0qK2s7ZGLW2ZTWeZ42Nn8HkNwRDQvz/jeDVfil+nRzyCpL+8587iwslAQouvygWxLlPCR9dykRFKkRzctmJcjXQiMXy7FVUeZWkMjtNuXWkCW3kmdDFXPm4ktVTXFcofIx1J14haW7KOWnC5XfKtmhcJgxasTHcVx8WZCZ7MUQ64fDA1P+1/loIivrRKpxT9jksW7HMZoNl9kE6DO9A/1PNK6NDZgP/jWkYuxnFED+ZonrcwbT63kGKRFDXNUu9sF7MBVtmMyzPB7zJyIZ3OK0+FvL/FuPr/UIIdSDV3DcMm4k9TaIEouPGm75iw4zgUulQvp51rDo8vyeKa5zpMamoe2htkkHrHY4NhyTkj2xwk/qadU8i+u3XOvPrK01G8z7t++5q3bdYP3O/ipJXfxUTgLpjpJMQ15ML2ZwSRkPjHViCccqx0NU0qcak4b5kgSu7t1MG18+4/jv4PtNXb/1DqjJERM2EP+07ehDkLhC8XNBUdG7YU2I85B8DsGtF8OsHTKS4uJrqZk+bZ3YNFRpoSJTQJtSWgxY90unHIVFUy+20ixFPavtGzgvdWy0QrZJk1k9PmeZcTItyfhwgA4Ye0Iwe27s3R/i3SPiyeycaWJPnzUKKUxiTvr1/xrA/NGrCKGrft+dsIDLI/C7JZN5JoMChfPjyR5oTTH5fcOKAkhOjKYEgXReF7xi5P3gUa+61nDBdbIpC65SUrQnJtZiaaLkYLliXBSsEP5CjdQXRlTkMnmeM16yfaAwQhk3r6vaqhQQicRRcmM0wrRpf4Lu/RFCiYCnC8KOU8jPbQTgvuld9rhba/6tEOGsir9jBTZLoq03uvVqz2nKK9UiSsnmz3IDTfp9o2RdE8POPQYqauPimkmC3ntZ729ogaCg2gWLGzB/wx6uY9FMisoR8j1jBsRbQhSrrsh+2IdqN73Xh3SUI5cguQ0jh8S0JhxAoNUud8J/l8XzGypKo1V5LO2pEfoLPCwEgl/KfmnbAM72jKwjoWxb9E1qGgX/H6MoGWAmPzgDbP91unxvD1jvTAxGrqfXvuxjUxKtkugks6I50OwYvimp1iNbPtf1nfqho6wda7TGEsSsyMpznuA5xXnqN1hvkeDpke4/T47dsy+qffvdh7URx1SxmljGnQj34dY78FNncUlC9zYulg0Gsr9P9aJvrSeoxu/mH/tONdMZaHH/NvHGxE3R3jxdU32VjF1dFKpAzkY6fH9WVjhxdrXsKUMS+uwTVPgkC+IF1l9HNDJZkiNTNhZDHvfY7KEB2ybfOyzSGzqKl3RO1GjCDSFTO8OtNBh1ywYQ5+YMRezPHGxcP3s110pPUz4z+PxfXkCsYrLAXLCO0+Tm/TFE7s4QgPveSKqr3VukgFavNdugoB465WZO3hYz0i2Suia9iDcJbGJ3iVpX1cBcOs6RR5uDTi8wOxXV0FRxPEsq240phnRcQZwLFPKE15opAqL64V8Rwxk6rfVLa1mPcbRYYvk/VuJeE4RNJKRrEKLHNW/HFBaSVJEoXitVMSTOsL08X+BiuBioPkmwCVUtAEzx5XAq3A5QJHXqaNqMBzHzys+vGNAdSoCRrTbDYiAz+MSlaA/2IZfXl8xHO+YvLliLuRM34DCP//3Lx3WGE07H0G4H43wZ/vf3SMxnaDJmEShgNjvpmat+w7rreu9xzhfDPvcpo7qCw+bM20APRgsnyWJv3e8iy7c6U088+zKx4O1R2yKt7BxL1NRpnyT//kMq3pomCiL03UUTmT4RnfJxPjc6c45Kt8AtoB0TNNLvlWxepdTWPHapycvsV44P3O5TkJdVjFlkJfPpBc0KdqOhzlEAy2Kyx2ohFjScpzzAx+SMLtkzcdgScgZvbwKoozxAXbJKCwP0g6pjp7WPypuESiwXudJX3qxQ71PwMUags569xyKxjL0L/DJwGZ2XdgjLTv3CuK9o+6aytIyZPApGKrKrEdy9EoKbRu/QITq27RSZ8DNQ4ZAC0yRnOhfyowBsEUDrrET2S4nNZ5o5fQlNrjlE5G1OAUXKvaZqHEoG6Fcl2Je84XxdXv4rxrFP/f6fiq7XrALLHyODOAiDW0TIlAwH8hxQ04UAsQZUA8sjSAsacDxPwgpRbHasuow4tL7yWA3XenRFRT1zu2lBz4jI1e14j5BeLDA5OvFawJGyTQuQP2bONanXuSDqwOquBUvTfrJSGAPWsdGvOcVEb7PYJ3+oybM5C6N9NnvlEW/0nOtqIq1de6SRdSI2J78p8IynpFfDUjOdZZlPJbfEteYRdQx10oa0r+8o5cwVH0GkZfa4hFFBl7ldHu6t6jx3Q6kg/pVjWs7A/C/CNdDWN2OxQ7wWpPhsFVG34owPqjrLkx1TDllNrn5Qfq+WIRqybz0IQ2TtMQG4n1dDzGYvSfqRar+ZiRDhei3vkFD8Iv2fmgdmLNzaACr7HZegzFnjXcsregvDw21Zz9ZGPFrh6OvzJbBArpmHbV2G+yRSAmVjVjLPbmWh9FO0vc6Bh8GQOHYauB+Kne1mDMuRvtwXBk6sd82LkWEvu6Pag3BXdNkWvhcZvZpfF0aKlNNHIKXjpCQyrLQlqjCeiRUXYbJcS10Z7kUvP5/SUnnkAHj9rtSVok1N6+U7uHBjnODlTNAkHUd65y3YchLhM+p0E/PLquqKz89BaP1LYm9/tVQIQFzL861dxEN6qN+B1ix3CmKyKkMINYKodfTOAd31tn7RIEuKrrtT7oKQBDxU3D+fiRO8ULS7ioa6+fv77sIB/xIUiwK93aWgX1ScEk0z74DUzQ9XrNxyjjL7taZAP11IVTcnV6voMHIKPuSS+Uh4ja1SVGAwH98YHeCNPq4WZoXuptVtWRTMtyMr/uEPI9O0Ym6vO1BHFzkjcC4UfClf9IsrxftlmMX4mySn7V1RU/judlwo7pZyQgpGMVrnpsbphBcRESj6m8eFKYc0KdJ08q+WBVVEOL9coWd7Cf3QzfLdHQLly8Wrg3serYpvu2HBI35LH5QfMKrxDbiI9qwTar07gQayLw8BAAnfE9YF6L7sLiHNnY7N7ChIqi7zqZMcUAX8S+T8THrIRxf34oVEc3kjTV+fGjhNWxOYk/NeGi38/0+fjLwE6Fti1Tekpds37in/upAbXRucmlkOlCfmyBwwjBS5YjS7x0WUP8Wp4AFAaBKg//CARafktoz2oGnryLWqtdoCIUCyGYgEJAeciFNYYf0LOf+eIBgvhTs+cMpyJjJqMWzFtNyLWaDSF6le7fGirModu2C+4mSIlFiGKi03Ng3Gsikj39LIL8mfCM4ni0AHs7cK/5nziEXqIdo8xmzGW2xW3PqziJDkfQXZr1pyjngbcDHcrI7Vi0xgkXcMg2bc4pT2GWSpXA9ZNiq4IBGKO/Qnx/pIFykIeCvmtFv5qp4B8qkiYoRSuc0OnnujbxUTlJMqV2uGD97ZFIZKyFbS/ZwaDf9N4mOq8I5ugW6ws1FWOy28wJs/PmfKi9fI1A1cHKH7zq0eLZHTBGu7WMoP3zGvBd86PVoJbuQYrzDsdeSM3LnBeL8Rmeqe1OurU5OnZaXAiN4xpY1GsEJHq78TUP8XcsjkB/+RnO2bA7A3MVUOwY1w7tWKAHNuRS28FNRrgzNekpbsrU175jcQIutFWtEhPJ0f0rHx0XY1SqPGyOixIs41I3DSIdFs9+C3Ow/TS1lQGaQoeUx51xXe3bk8CtqE1HsAd/TyPhofGm/2JkZoBmWyILQxRYyuQW0causRPF2qD3Hsb+uR95eQlmYnwA/fYNgJq0HmDi4/Xb8OkH3c5eUOtagVuGKETvzgks2cM3eRVxTjtevni2SRK/DHgNCuyHHO3fxPvRgsi9p3E+3e0P2fjgZEE52P2kom1oTIbIr4kApBjNaO2EwBY6weVYSlD1Ur84zWgUbaFD+IjlCG+SYGTglBwet0NpXWDW497GisVOd6DwX0g8JQ0/AhUv+XckPAhnsnu1CRP0RtaCKCa3GipzXf2teAN3x4fMC/tWsIdhCQW9JbINclMpI2D72qSe4mDakkPcv0iFErAHoqzeI7OTzL7Bh5cz4fhSm/FHJ41lNPNLvq6d2uShOq+5NFQKrpE6fnNu6qUC43pYyd7daHTmGWNd6LlKsrESpA/CCZOQB+3sVTV7LpmQFLrIaguJectenqRqF2TJxzm4yVAsSfaxwN9h4pS7WyO1cGLzTUWugz2G5ksc7IMlH6nz1ryRD+gBURRRNs80BFIEsB+c1uCANGTbQHHMXwPjH0rJdSYF6ZhISwgCuJ6bzOh7gYrwUANij/8o8enO2+jEnDiscEvT3V5OPXaQ/b9eVLkPI8PfY8WduPBo8DTDdX7rgwb4dmmyXSo6mjzHvae4UQj0mJwxUBVUiPno4xfYmN3yGFcjJ8UXiDON24BzgsiAHAzss7YKP2QISsl1H0httNgfxl8jwtc3jGo0OqbGOR2Ciuk1x4Y2/Ibfb3Hcip3H8z72T+jcSiDtAgNMfsRd5RE5s315TRzjtDZUa4L/0bZNOv/hAjCoEcE7lV6adNEEnYQpnOjaNUuJcxpqBI2pMoyIP+5qXMkwqFzmJwMdQSYiP9kw1wVmeZg6FQnohZnhSOsgDcEcrlH24pZDObRhmoVCcMZa4ONQIZd6te6B3j+3ITV5UvU34wW7juZq6SMjB3kroAXFhdRLmMXE4PmsWmNZNZNoUWru4tmdLXNvrVghw+hfEFjPsr14GM7rB5/kgBDoNOCtyKvleJLxfmsVDfM+0PFI566mPX1njPnuyUpICRrsl8Y2mdM3MYkLa7esRRtDgh5pHjcRhVhgRyY6vna33BDQWkuQsSdP7l9lvhw9O4puY01vKf5Xo9oAovlBDrV5xxQO/NolEot/3bXQHH7KoxAuSkLo35ADf+39qRv/se+2UwJ9EFq+yLSC8xFCHng4Xkh7lgznWZNT6HqBNIE4eeCfYm8h2XeBslEDL2zPukl4+qqrIjzJl1Jfo2p1t99fxFz1G5eovQJbRjs/FHomkvV9BH3IHhwjcKkcKt2th6N078fxA2nvq1Ba1qcuZ6bkxwxaKVykcH22kaCrTeVc0ojTt0I8/fDHhM7CDng7eqnIoouDGb2yWOJwIzx17vDIcBGpvyF2+SiB1DjwGlcjujpja5E9uSAnyRqgt+sn8NO3OR7p7+RdfF02co5AB9JI2H+tY0eOTe07Vijq/iPRno/uXDKpkFbsKxRC/aj1oQbRACiAdDENDNA42P6MV9Kz7B2KuHGjAy/ottcpYkHLZW5A2TEwxpSYpOuNFIQmjvb3V0YVIM7mlxfFMOe4YtMo8+T6wRcmFbmI0Knb20WMrQI8UhEBLrFT/CuGpSGnvJ7TzSTdga3CaRsHBbgOfeav5BXTB2bETaQ6Lv2/1Ao8OOKFynJfTI/o0dSbYT3swFUPB2yqcVFp/IaAjs5Y6l5Go4Tzi7tBqnSRqTkpzfKuuxelvIGcB0VElPyNLNG/0OdvVtUWlpWsbTLvYolM4w7DBgsQqhBrjCPDlecMvBbtcKhHvWFxwQsfohothKQldNrpBrvPPQKbuDdamccPl7Gh9ke4KS9n673YXCveZzNBW5cQd9Xg72xB54kRc+8SBBFhFHHltQu6VYxmG/rHXiHPUWNy54WL6O4lqAk4gPUi5hnkx4aHlerL415X9Z5knNde0VlWl6Rj82MJeGOrQyVqA6ghOU/n2xmTTz/UTNwEt65LkS9lZ4eJ+yYnOSSfYyBsrd+Ppr+y3IObQ2KmMeAnv68TxULJwSwiPnO00FRolkZYyp5NRBL5lorTbzlqnqOBPohNMEuh+PopbyLSxiOOO1c3lBSarjkqZvoAZvNPtBxvXjKgGFJHL0kyKw5C35P3qUVxhtoLHgWiSnLYtVegeyHOy5Fvgf/JLOt8xBul2ZBvb5O+6iwkeggrTXIoNTU9Fbx6c5fnCYZrFQ0ffeYLGYFTdRBykweiwpFG6udEWPCb07GDwR26bwwvC645NmN1qz80kT4BH3t+Rx8Ly2A8gjGVqaBxnXNecWLWwGk9ysK5VbBLvA+WuoIY56t4ChmRhYMG7ZBfNT9G/kJb8L7u6ydRTsJEDIhL22rhbggPYln4JbhhQruwapl0QSkIwDNczr4IVlciwL4pyOiTRMc1U8chT6HH67k1lnOGgUn6ru1J0jOHaybtzwuOh48d2qClGLPqr85pkEFCmOKHQLUOpF9+Qb3vTYs4TP+BsTHJU69a6MINq0GcCOe1x0GEPmtGg7CW6GmMz7Z9k0kK0biu+ie2FBI3H9ddR8ekQHakg5G56WVHfTr+43lcmenHuQL+a3lwBNLXbENnbcn0x1bLs/I/LNU4pVZuvs9GQrmr7tg2SmK3KvPDR8v0E3gBKEPSny4pByzBZB39pupGK5luGVxaw48xN+DaL0ZxPPZq7LDsIiaGJJT3FFa5pEkBlcGE9PkoNKgDePzkcA4I7hLP84d6yZCVOcR8ta+0Y/0emo5cd/09X+xTmtcJCFwrpf7RJV4NAz3lrKRyZya8rRgBh/3Icu6yOmBF6uWAR6EceEEbLPQgYSe7vKMkJn5YGZQIZqgTRg+kNtz6iED40YOI+4uLBRc+g9fo0Vkapi0IVNb6gXsT3nWfj8pb2+z9AfKs6CA7hDbMHinrDQ/CEaCY0AjIqqp7cC3waTjES9q5LGTKVYAmorbEhyJ/BjH2Gk6WrwaPJlWYyaLuLio/sOZ8KWOaqpNexz5aYSlbRVZtXFIZ4QoHD6uzCoEKQD6IpvX+xsKQ8Yswb/WpOu7JU6sK+bsMsJiKiDBrCnFeyJ1AGSiEd2SQUfPG7Dwc7xmunSzHYHLH5sVqeZvDHsOM4TR7nIVEO3wnEX2jBUqrsJuB2ingVRwKTit1f2PRDfk81dNJ+12vV4KQjO7WxoAXFeiO+XOVSH/xrkz9ZXXW4hzqcb1B2tbKFvWz5xAfAF1Xz9bslyDamQjRIk4bAFnA4eJdntRpoWORxPs0pFY4x27GPqbaRQli+IzsXl+s1qvsEe9txrzsigqz8Yt2wtOFPYh96a5MXNVMQLuV+gipgv7DdMGqg5fdRZHjo8z28F3pHYVDzTfZ95zgx5WRYqkisTOp2fYPi8rK4OLMNtogZ5aXPVhGExjlSv+1Yj1fJt0g+p26lYVyIsPSAi6XjdL+iWErPTJ5BOJbIP/azfT6jltaDsDtMVzQIvuKOOv75Kg9OopiA2bHB51trlOe0KYTAah/Q1ZXGGfRDC350QlfsIwBF/1KPmMNwMMdasOmcyUiU+N0M2o/6lGS8BMi9skbHTFrAcHiGYJkT5KoZzn5DDA3ccv/F/ztV+2lrcJMicd4Q8uNX9QCKL25qOlwv73c7041s7MTOkxkiYCyyzXAOgREGsCf9yI/IkJHldUWN2ICjOjpArl1OrTsXQzePFHAv2Z0ML5w+rA/kCLwr46BHwBEX+tSSiHthQW54Kkqah6wcSjgKKvfotv0DVeZEXqhRqKlAvVaeNt/e3Idj4jOy/uK8l7pv20G/IcJ5DpLNAq2CJIwzm+IGDBJ9TYaN5Yz46mZakQ6XTZn4NC4NAhQp6OiriyqvlSgti8S2bEUUeW75VYdsg74CZUZTNMLJ5N6cJdHDZ1kBk6oLKbEzPLO+EDkad2a8u5/kpFMiNiXIUgrJ0/RnTa5YkHeIsN8UG2+bi+rhtO70xuLpsIbZl9kPKEVnLb9/5ctOkHKHfJ/a2qQHN86kSZTk3t4sAG73H/UqKCiYQjMfRnZxLTkqzwTv92ZAGIwbcy9SV/q1+px7fUdXxG2f4mkHhntHtNATUckNKwl9HNEFwxdsj5rdk2n367Tk2V1aDuKnNB9wkxX6E5cTc39BmuHotWjAmV+RqG2OjbAf1iINT/HY5EzuuUpLPWMqHG8u5+ZZvuxtRm1usXMmTRrqS7M7HoU5OkDZc839UbFtbVTQvRqP3/Y4DvtXEkDk4JxUsZ3TBOyT+y2rqosXNifiNm/kdn1Y4nbtE7Juy68TBKKPDNJ+e8UFZhX6bm4qWnbtc3wJdJW7HsQDecQ1asUN0hetTTQUJTFlimjuX+D7sBTI1SOV9ZgoVMbWIZMnh0ZWt/nyi9uGBMd4waNDwg1/kIhv9pvcrhN2wzmlahNuFObo0thsjVeSVhHlXSUuvXOeZDwVxYar9VQKZw4zbQSo6sSUTFdKPOEMsqusvnyt0Sog+Uj6AaQjPw6Ge+Ajwgnsi4fl9coQfrp2TyxPU40fm7Xhby6fY4WJla+O5aJc+WEAlwIJLTzL6wGgJPK83ZOrN1xX4dF3DoB22oyfomSU+AoksXuHOADxmRzFH18ConIU+94OWJQJRs/nG7IuAVQDwRv7jL7fCo+vXJ3YYOhx3J2+U8lsHuSjgFE/pIzDxp38UY6xN4CXgYeKQRaT0TxwkE60xS4ss/7HQ6sR9A2Bl09tlihNRVz98F68Mpf6D8EtFyEmwKtfUKtXjm3C9eCN9jLnauscrkrgjcLFtli/eM7VeU+0j+i2kllbdmcy20uA9tlSbdNAuMsngQqCBO7mjJ/0O5MCATSc4jU00lDPZlR8bvSZgv5IQ/Ax68mN0CbI6QNkzsNO0NFt2lz31wnHRIHbRj4PHLGCPVmwTXERu0x0NbpBjnnEaOpM4g74Hb4/6D3ZZZwSDShz2fb3WmHJUnR+t3icOcSzcSKQ9N3QaCx/1bj3L1XaxJ7MSC4BydRGnzcfBVfWfNhJixFS8/uZkMzTTmy4fBYARA4utBXRMXVnokYNhwHcSOkAEYXFveTNhNsJs1ZmFH2R+FbTfFm2KuhU1a+LmkxHn3PxUWMu+GhfSzVaCz3Ur+cO6N9qzzNB/eJdDh43YQQpCE5vCNXMU7B1jranadEiymQVSTeozDy2mLsF8A2wJbGZNbb5ALiUBGFRZgwM0bQ559chii2cOHvKK4sqTW4Se8LNpcqCdXDG9dpEW7b13f0M/IgjtK/HNDZz3bYy2u/e+v2xqBLVjg1l6DVo0Tm9tFKOtGm4WqtqRbVW7ac9lvJnJvb5rbDllFwfbA+jarWznMvBZDBI5iSjQCKONPHDyhNxmuz0krXsETVlYVgNGv2Zv5BwFHefCuStJhwDeGLurzx4x4FmoanFpnRuzm2hBC2WLtV+4GYho9yqW3nu1FLdgwD5kNUM7rAU6qUAyYTcgt925bpwNPOpoj9ofrmpfYDSguFrKKKH4Ip1QlBmRS8zyBDlSYvtxIJU8OI1x9gWISx00v4DXMrZvna2lycUV4RXPezbqv2jR7i5n6kySN5DoatNc7+kLik1ilCTCDShvofiUvnAGvGTKJVoXgjOvgM2v92fTEjHbswEqh0U6gSgSzCzwcmnWzZK1bz8m/GMJinP8xT4cGpY2wn5ZKZyhtnj6o/GyaOJg1BTlNpCrn10nepmoD3hx/HU4DfQ6f1PptuZEZp0lxSsc3qlIF1MFzEeKZAxUnCEdeGbqZub4yjffn6wgh3zaMJCTFQo4HPODRC0DTwmls3hLwORLGNkp3DrNfcSIgVi4jhkKHmXoxvq0PHHA8qnRGeFoZ5R1Qa03PebHpUjJ/dgacnteU1X2OCEbWkuczMAnvF7vMT2Ht03IZzFsyc9ZZ3o5Ga2eKJPtAkoRdzg6Cfv3UdONvg0mdgyHoHEOoryBoT+psVloiYUG0EfId1e2JpjWM3D6vGJJOjjJ+IO7Qj96Ia+6HRSKUpSNKLaxsQ0910QtzU0sHhOqY7URc9zjCWRwV86zo9p4MU6cbgfXoW5FSC3QbEbgBW/AfFD2o+WYR82313XBt0L+l2sLBkZRXBiYG7nIjtKKeRPsXX/wYXdrDk9tt+6L9CBGqiYJCnshmZY/Nqtxe4dZe9UhlVBbWPh1PQNdYxdHZnEe+DSdJidys2eEyewhRmJMCOPcLLYVfpzZfEP0sU81lrYCTSxdJFhrlobyWqNtaloF5up5r0yRvL7cOy0evjevpKBjq2oMWEb6JilWO93utJSJ5BY4WxfRqf7WBKcwe2pHsQgxhuYRU+hschA2bTDSg2+vWLC9rN0WYxtgvtrqMsnsnKQT41hXtbxWRhZ6DiNYQlIQwMbAM32nTDt3CKNYFjWWPAjVfFn9RvYav/VcKc4gBSYjA80Yu5afLIp+nbRZ/FXar0tBBjNviAughRCT5UgIF/Iw7GFzi011sOpB4voqIVJbEcyQy681pYQ5q5fOFtKZMmY0eEX+dGf8LQz4zwxknv5S0f1wwm2My+XYGgcb1WWkfzRpreOZVMDoHu8PW4WOZyiLjJNNcNA0jjbpqPj4muQ3ObZM0NGiGNhZEU/DbanIlo64esfecUoXijRREt7VIAxYYWViltc53ouXS1Tyb579Iw2gpedbjsWdxrRMH2R51XMiw7RNALeEXDU+Z+4uGhLhxVuXn+xFqNKRgDurUb41DG7RaBpc/3bpQjEEUAL3p5hs8zYJgbT3bebaO0SRc1NKOPL/7jO917TDsXqkzRPBp1gZBJNqsMIwQZRPcq3hIDjoAxw5toqgj3LGSzJKL+l0n+Do7l8LZrsj5PHum29zI8TPQFXhP7niBFQ36rUmXoTZEU9x7AKSySuGJAkF4taztiiDkcO7OSxYVVVVdfjY8eENqtx7oI86PDRJw1xR/flnS3zMZ5nt9z4u0y+KquA6tEgeLuwvaVG8XVcKWUX8fHlqS8Isi6/9wEaGi65+TsujT6PyspPO+MUSOkGM5cQU4MSIpDEDLeoWva8xOxqgovlCGDmSfsrAHTAtvsMv2VtIDb7Fsxog3nkNCTPfMase3Bp8L97xhLg9RfGaHoeyJEYD7Q6NnaysUEOV3CPUdnbcDyUNWdNoMtPh50Huzg3xez0RwtsB3WScHwLH9Kg1IYHhLK95436Negp/QsIKSmlRDISYiz6xG4J/qDEussFNAm3NQZqqZ40rCSwWxRfsvGGaNHRNjQxOJ1AIWcXoflNa3wYInZo6/xKbx49OWQAqVT8L1+dL/9eTIR5/dnsJHKEtKVejbL2qQqYLVB1ICU3nVDGegaoc4A0SC+lYcb0jqqEJFk3ufC/609hks+aq9NR4DiNJvoUNwfg3UHxJi1hgBgh3u3hJb8nOITXqCHxpd9MgTnzE3RHYOp5Ar5ZhRX12sF4255gXlbhQmywd9weZdWk8qlUXhv8jgkrnK5kKPSsIfu1yFTrscfsQVkagzxy9LJodu1IR67vww4E5x6Miyoi0f71AGveMZL13p+1l+lPsRt19LBUjQp4YGlfxL4vJOFCWtv5xnyXo3QMMfhc+SdC01EOf02517cxbCixOLg9iCKbidtFI5QaP8vSe2fsf9JaTuWt7mDRibpg+f0QU7TzHicrhi9E9jVbqj8Pd0mO8Iv8zURGmWnfGjUZKPiuUHpKS8bPyzj1D0/h+QXpKrKhewNsJ/0de0+4LJoinzr0CRnmbk0t10V8445jDOCsuMqnSfSG4D5d2v9RtSx8Oe94rYMnvgOIo7FdOpkp2tn/HwCqhQDF0tTstHEyw8SvvQDlUDb/Xdek5j8vdOMsFIdhHQw8V84ZOr7/UzrpTDbvVIm7YB/RDf0NwVCIOubCK862EBKkTyjMZtuOc0vhE+T7GT4/G9+SCyfPaKGKnN8Fkw9hswMrCBqUF/LWIl1Mcbmg4+l4Gosi7LPf+GWn10XNpYif63+NmIHGLEICm0xM95Z6fDJOickgideTlTyvxUd+qGdFMD7JyJ5Qk/3ljhxsONnE3BlSGqhsGgodZXd2QrB8GQe63rtzim7C7deeDBdSGtVb8NHjkn4BvqTxHZ+xhjGEWlgRqws6lAHtKW8y0SxKWrvibMPVpwrg8FMGM69B4s9uKBbqFx5Jc8YOO6P+957CQwNlXsguwR0TFUDuPcwXs7XbTuo2v/QsKiU/V0SlsMl+0TVKPKsrmrd8CX3ogHLqJVQhqE5te41CijYxoATWBKoItBmvgerFLircIdfMONmwXYU+toE9T3KnlG0E1cAILlcfqgVP/n38S9NFtgrt+GQDrKivmDLwgk+5ll0/Eb6Qbn0Lebll3zi3kYr+fiyZVPu1Ki9JbL42zM2ci0eFvIxGR97FOejWBa2dZ5AfmY5Wl8hPCq1/fNa0zvVA9DI8Nz4vxPavLGfpg4g1GoR4bQUk+pHYhHupaXKKtZp9BOdQEdtsL7hlMM4/AFyAmdvh56PUvcke+xcgO5ZX7HoR1BQ69yAITPM7hSt3F9R02QWlY6C/+dxdQtExBP2T+Q/64LY+56+4tyL42q4LjtoPI2UEkInJ2r+IW3YzMb79atw4i1hDo+yC4XhX/r+f7tU1QpmAg1h2yq0SQSvVgPHQkVwOrVDBmnRg1mwx6aFm5Ao2CCOXne34V19b0t/k5D7vbXEiLTqDU9u/BYmlH9LEWAmhLT96N5RiqX1h+r9adCIn//blSfHpY4QRfRzHI9WvVWw9gUJJyXh/W93TImgV6MLBGA/jgMoHKU7NBav9aji5pFZ0zX2r6V14nl06pGf85tZzHM6ZBQBcYXFqBXcEGNSweD/cVDShXz4FIWh3YqLHCS66BrqDhPLmp418ZjbYmEn5UoFn7huOt5c/OAA6PlQhU4Dpq6PVFP5m8Pb9fWDX2jH2B+/aOjjypxJujWtqQgEdLMqPBchJGjq2HHU6ACa6/+oc+Qr7nyWYuoUw2UhAP/K0zZnBLqRQcxYZQsj8fNb2TZNLnD1YGi9f2X4MjHjEUp/7s2Du8UwXJdNIqhUNIVpEttmVTadTyayPHT+dg9C66nUwQX+9qwbcryasFqTLN9jJj8+VWmZy9thwTimsZkGYbdDlg1+Y99W8XenAfKOUxu3khZ3F4ffXrxv60JlUqOC8OrB/lZgO81EWzmDWHH70/fchWx5RI+4tFcbSmvq/VNe0RPJJk9jfhvArC9wFSUF1IP+09SoASvYe77/p+jLI/vZZ4ROQGjED5YqqDpt5XZ1WFHfQqj6iL4kLuwEY3X1wbhj9ZObNIJQVeosTGZCNyEmeZzRTbf6IE7URULdgoOZONFSDuTtks7DPA35lNBWKTllGv3klhqNlV+6qgwiJ6n6b7KnUyeNxDFG7kiTZH7P74BPnIlxp7qd00GEBnYPLFDcth6+sPCENRGjhC1rtycaJPjLKLeE9NpseoLh81WTl0yNy+sIg4YeBbrWzHEIHkztjEX25OhuSofLXnUZ+43+ivFf3mmueFKquIjwmYdrvPDKzYwx0XXrDG67zIKaOvv6PrqaI6KGRRVWhHVi9WWxDb2bxHDaRn8ATfyCqh3mcxqsqjnPJDbu2vXcr1sqjLGFFXxGnZJL2G1veb7Y/vvJ5WH5COyyYUREfMTnwOrCVflE1OSpxol0tbo2eayRlVnpyWQI5PIGKx4teg9nXAgGxqyLX+BfdN9ryM4Z07sQCKRD2+50Lw3KghA7RqKAyfP7R6LUkF1RKDacgbEgbZhcNBH/3a/L8W07LRK326RMxHFl3rRJMn10smq8ww1tnnQT92WUhZDEMbwveF6QEQjgGI/usGc7IqdUkKUBOAH2beMenU5tOVm/H6WWHlLr3KG+BeTDI54nbboxi7SJ423DtZriOk5zU5o6jD1gnY1st8EIfzcqSFQrHGSvrDsTcz7hzlZbYI+5DHTMqfPrXGUSHWyKrL1ZuM/iM2Yv5jMlMlDDrpjLW7GMISHr9Vn44Na4qnZ06iWUP6lJG7ngY+rDl5bFCMZHGAMc8duNi5CziTLk1GhnCWHguiVt2A9oDvRsNhfW19Tbd9mK8Ocolq7VeHiEQWtkGUiSWB22rGEEy80SK8zj7MtrDfzUGQOykQJbHImJT0IGnsTQGZlI8AMUjoF1cw56gEEczdLlcINAd5bGxgJzCNx7TONQem7MSsxvIUIens8zDj2fUm2juq5LXUfjA1nUqrOD8ZrFHQ+2sVg7GSOM6//0qo9kQxmDDoNJNqCBj5UXtwUyNnHIV6/ozcULdmdYEVjmWt1mZgJt4iiccQsww/MqeFSd3MrXeGIyoo6HRGwqEkU+7X38ZtSBNihlQ8oW2UlzNiPmn0NgdhjvuyKOrcOIyuhZ/BJq0FSovXAz84kHsyzWVvpucwcYRC9yXojeIILETBmzfQQJaKn01JFz5t4dZ6srsF7jIYTa06cHOzYgtkFm00/pt/YcuwGx1iY4Wb9sUMs1UYVyG6aYdYlTbnD249tcsMSN/nc+dGXGIxcDkR9MBP6quAnw/X9gFZfDYZ4tOZbUz5mRpzdlOare+nARIM/poGJY/2FnrvfGTXhPsx53RR952UZBOx7MO0ZDxK4D0EBLgKcWY62gj7/C2vkYvl4ACBBI7YnCofjfSf9ydrnrVBQxQ0+IW42WksNve8U0DY1N6D0IA6rnVZJxuigBqAhm9rI7y7qSHYeKCDtRgAIqb4oxLUSA87f2pZq8K3braA31+tmWJKRd/u6aULnvOKwUWcwnoHg4BFCyyFV0c53UWzb1W2DvXcNYc0jMfNepO57TlkrMTobMU5lv17oQDUOZ6zekiYz0aftojvVm7DVBhRNBo8VisFIoxe+E47iV+XB3cgZ+63OJqslMLQsZMWXopS3lkGxOTeuQ5RbVxG8WZcwFxRfeuAGRABVGiCWbCXvogxoRvAs557jw9UJ/mPTH+ckfdgvwFtT8KxTbq7l7qrbHeScFx+VAucKm1MjbEx0jFpeC4TAEmEIgCkKFds0NQ6mcbCo9dHRhYs6c4wHq0zj9dtKv3mPa9uZLoCqOfdbCbmxiBTKdgKJGhga9FaF9d8SJN8fxHkwR70VBjvEf0qDsVTg1FckdSL011thVw5kxcCRcmOdBwrzwpQNH1f4P9o2b0xGVUIQ3vHLgQoGYYiC7a4IM03YxTuUMfupHDlpEgAO4FFCpIG0+xJTHFRZiHr+AIIVy+0F0usdRD3Bo1L6dUN9voGHgrZYkQUA0sD4BCi7cZJimilP2uoRVklE9DgUOsgFpaEqdhrwemeXWnJE3USGB2lukAAMCWDcbKsEbM+cVsN8zT85u09+TVVHJ/D7tftaxaBPLljmHsDKIrSbOYNUOqKJrAoVUru5KmYJEX8SL1UWJAFLwMhSYbLvv00hutSCQCulPM4Rj2QJTnYgwKWoU/AiSSkKe3MEpsd2uh21DLdxjhjrKOQID4BUN8wpMyt3btpNpNazBwpje7o2dmVUwya8drpY1NTgJSjqUx3PtLou0sbUOSDxDigaZC0NhkJPSwZeDYso9c8SvC5rBeAyW4zzDVDAoAHu4CK6ME+qnHE6SbU8cZr/C1BmjP9cQHTqdXiZq8+5mOepDno2wkjPfZi/9rFA6ZIOLErqkKw542WsX4iCiN13e0vyGnNFOuOdaCrbpm1o+7o7EzU798u39ZUMMJlHlixaJReezXI9GtoY311aPPKp4IlUtbauWzuyOK3hQjhN3WAaosFO608Yl4T1dlRuQJ1D9r7pi7qTgOnCxHT34XT7YL+0F1lW2ue6mObY98Z1BkAlv8gxPqFcobaw0IRX8JL7L2LJATxllNY1P1bkWDM9hOrF3+G8/Wjta777AFW54OfwYql7G0VZqFq4mBMDsg5oSrNMUZcKQqULrGf+LLHmK/JtN8Z+u+xKHiCBtn5eu3Fdq2olQPPxbqgDP9FTv1W6kjVK42oEEkytzc0UNRHjisgEpZUj4u6V5RUXc9w/mu+8RfLZpfkKLGxrS9HawKjojfYoX0ykKNN2NAZPZwDQJha+QmksxXaoqooVqEqSwIBpGLURQrw2kr4VuKus2h1uFbAmO94dQ0LqrxgHYNhmbBELT92xjnnUQ1ZSyAY95y+/Z2w39/XZoK3GbO/CmA4fpgxi1XVDGx0Calko9flGYegpIqqCI4wuvvxGuk/6XrMXr158Ut2wtPuRQlxt6PGWmITLTyjtD6csCVgC1Oc29xP63umkXNrw2C/B9xCiJIOBLZBQRLKfhSDYrFQvRCF0gLlylJ6otU8mLShMXjG8gS1iPAMuAxtT0uxWM1TrFLABvoGZ7hBH/dSaV4v4+S+8urz/+k81Q5PRA9fmv9J9T6Lb5KX1EA8TTI6RO0x9oJ/GEBlirP9FA/wtzcU+LRyh7LO7Zpdr75so18z4jNsqIWBrTbsUhlSHKd5Y0aeaBoHYG4k3P8UAWl3n1DpsAOuORnuuF7B40ssc5t0+Q7uWHBnhH09PxZDDrNn/Ytbwd0l94QkOc5nOMdBnuzF2FxzYoY1TdS1DZZYUyiwPF69t9NSdqSOLp+ylwMa1wj8CcbV4fWmo5D9q3YvvyYS8zcMoc6YH7l7SH3fOFDUDcSUgsj/Ek3GXUJJM22Hivl+m0d3SWvlv1kwDUi9xEjgrpvzEas7+UvO0VprHLdsPnaIaoDuKUOwSSNtg3UJrbzQZX8kK+ZT1eVabPH4upYZnMAeWrn9gedMtdHbRrA3kg+7FoL0Yb13coGZguP4NlN9rlRpmPgigu01/gx7i+vLFN4+BoBaFeYcGAniohLAEm8ZJoCTlEA4XBsP/zycrrFAPW4MAj6tHS0T+cjLpszBd5+//3I+LWHajn4clipKu/pW32pcGBuwFMLgtXrr0WmAGzmFx8uWbl7YTu6MtG5w/vQrxRwK+nFdclI2+U42GUIFVHSgrre/kBgw6SdPYGpo7Ih3Yv/NzQ4sXtBV545qcvoDCvZfcepsz4ipjwPkL0w8uICmM8hC+L7ZbhEVCsLzDa7yKKN03A4olAI+2kmluyw2il1LbS+VDlky+XOeX0OGbadKvxXGAIwHcrT0qTJ17osYJqxTEu8VlyayNnZgku9pmlGcHuUNWb8KAnD0RDiDzpodJd5xcOfoNnXSko12S2nMhGqJZPPoHfdaw7aUYdjPZlYT0kIebxOge+ailBMba9imRUv9Mfffx/mk6hRdNJNDQVrSePNFFofkuRAakTp44Uuql7T7LjwKMU9sBizn3GaIkx6f4OEUuhXs1O7KXxNhK5NiRzqqKc2Bx3ImFSdaCD/qIaTsy9HlbSlcGhMmhHg5N6/9dXIyOlsNGktmiTRioOfejPbh8seJGQopaBkZnXiel93CsVRGw9Jo40sBwwntYzENFtSTvhSPM+wHKDLvxG8XVdhDhKid8dmfJcCd02gFW6vcuDDdWzgL4NO4LumQ1dXlTpNGINeiFrMy0uF6ST76NbwgyWAMOO5gCsqs042+lu3dT0zLw+TQWLvsqJd98mlwFL4LocX69qt50lHR631Yy20ISX23N10UI5/lpHg9p+UmLK4HdX/V9VmNSKEmQGBNJKvt+TGPxhR86gjcMsqTyxsk99h8ZVxanwK76Rg5dtOgtT/Ob8S02/ptsBfr5efIGlJJ2w4U7MeE56woRi/lUpYJnqc4lM2WQ+c33K+En6onbG3ufoIQFt4XCorn+4FXa5RMs94893ZEp/CJEuizOppRB4iC3LTivaJUBUs0ZAoWb1deZkjGdw/g0Em15E82HgFNgpTp2puIZfAmAmz3bd85W/hIQ/GJwOfPQ0UrurYvJvM46NqgBcq1mw+6kXy3OSvYaephOe//tRPjoxboshiJG7LPBliptP6wsamlVaa/p+YjFTSCkw0DoGsAnt3IKENigbeE1Jx9jU7jSqAmoIXZaKUB7EL/c0UOb9O1Z5954KO95fpvsERJX9OtknZ+vKporaGrZ1yVLwZPl1eo9ka1EaiAWp2SFkXAusH/BFCJD7S8og4JX6HdOCCnF8nINPOP0OBPG2s1LzC74zj7pcJ5u02WPxEiwyvBwzoBW5VVOQ+38hCbylUMBBNxPunMhmV69JbQZQ+myxcKOGxpL53wGZ/Kf22JxJEiOvyLN0XlufOeolqrTaTLiHT1bCfkMDvINb7tp8PKDTMVpND5Dqsd6tHjOEQvB+mh3BnxPFxqODwSz03dE2TAM7X0er0sBGC9lui1qyh6oX4fLJDC0dt/mFUV1C0A04XxN8KiibkBRcoj+lkeHR2+g27rVAzT/QmhCB7WT76cZoXU0xl0V/TPGRrQdPGyZev4tR2x3o34IJey6YTGYOCx6VZzt8UoNZlYau4KRjyhzm9cDwysbdAGbFvpODnzMxJE6jMq7xyLhoCw08d55KBi4z/l5kECL5FH282m5IYiTGoSOXH0pHPQWtQnA8EMaCED8miqCsYgSQXOzyrbqfsnSPDgoLb653I1Ml8nDYoZqQ6nBhFxizjOHjFcQxOg2QWl/4+KZZFktWc2G0SZ3pjQx3gep+QLwwM1cj07GDFHYADa+EAf83D3lczy9PmpfKZF+QxEOCI3lUd0ATKduqPDtmQL3XQfnC8xWpghvaDeiGd5oyXa8XDTX0os8dkpdysZQRx5NwWGjrPeCuIoas6Ia6qUwbSyrgCwnPkkq9+jXJCpsMZ4DXY/PD2fdD7ComtiraRogV8MmARTcUGX5m7ywOJDKgQOijqO4S9BQva8wn8NqVcLXs2KhjKvuC8KG9HwIdQy3RFMXQHs9Rncs2aaXI8U6oVD3MV9JbZ55Ye+FA058GnBAxcHAAJDT6TAWTAFAvMcZ12l/2wmrdAGE+/F+4xSK7+ur77C1Izgaof9sn8LX4cef7/nRWz8C4xs4fCg3LWsYXN43CiM44lkYQtX+bjHRN5ZjQPk/gbj+gqc1snOH7CNuYEguMeQFgMpMnvh93O80CXwux0+PIjObecXy14m058mDimhOZvnwUpClpHwoiQknOeaVCy7UZazYF3uK1vU1M+0xq6YbkZE3Qu7gCBAeTc95QNzC2UzXLzJqAGYte0VkCmb4F3quxhiUB210BzHKPK33YibNZkomB9ixzPgf7iLyyT2nfUh6WmRQdH/dEfJcLuW8jwGMYNq9mlaqt5LS2vYxr3sD10HrICeW9Hqn4OiywJjhwVeszb2zdcouuXB/2mREvErTNB0XRePDBi1gAHVqF8zz83Xg+6dZ4p0X1Ez9iXPd/CxvO/fOqgBqdJuOsG/icUgtTObMuuZ43XXszqXdl7qakqF8aHXOqdk9Kl1hKxntX/Q0KaMc3k2oJe3PGBIA/lDgr/v+Lkmq+KM7qSb6wicD5p3cCHX+gyr4p8zI7oVQqclgM0w2KMc5mojp27uqtBZ0Ksu9F62jXpXx7/dxuhJS+Uv8sDpWmkgWor44YbMaRrLzF0AVw4em+ajaUYSgBnDc+59yivxIzrNtatdYwYWO1Dlp1fVh7b3DGjbFag9NGth5cBnwc9diS5zd7++jIfkXFiHTMgpcjqLwoa0DRjaDKH9l90vIFzbCHhlY3UrUJTVF/fn4znlvsTnAKC5yZ3b042FvgZGhX90cg1G5eE6WEqJcF5do3eIlphQySHlXiwcA+ptZPL3g99S2uDFNasIgoJK/wgZL2/QDmJYupjEJ7NkSSXQ7KcmRLJCKKpGajGykLThswgnWAIUQ4fnRPgJv30i05AO8MQf+OkcNmiNHqUzy3IAsA8jYKEo67uXi1TH4+/sHEjIXcxJPUV9GJ8VCPAWE/sHSuYvldq31fUssWjK9tzdMzP7lv5zo6bkqilPI8NMHKXoe/a32Ab/AW1If9QpNHE2cWLPlQM701z+ckv0xId+ZBE1OIX6JXWw8wRn9YnDCkpRhkBLpRZNFbzfURJssNUTnEtdoHgp0+ysviIKh3I12z1p+xnPvlzjZnrqMpP4G7QOLUFBifOkpJdJC5bAw2FPXkTDE+kUyrloFPHslTRck42Iw0oUAyByX3ILkhJYKvdH+GckJSEWO0sHSC5Q0JLLmA8rUPPh/XEqk0kJwvWfLc8+QnDO1canB1bTK3BeJLbDsGMI1FCdSrdK6Z7qy05x1NxWEJJYYAAVHZ2uXSlJVi68ybCDfmB2TOqoTjDhyE6dfMszNt6Z3fMLUUMS5XkVnqGFGtftvEsz5JsHetnYeE/++32l0INRNTgEE5jP49viY5gKqU/vEWyOa7IjR+99tH3k1xlhaEctMuYXb2rISg5u9zq+jHo8fCBk9hqMwhYNX9CR6PhEzqG6+VqTMtijLhAmxSFTXhwORLqA77wnzfJRcFjSuOrXW3Zz4jgRB2zrrmsC6ixoHvp0ArL4IliMnzSnHgRLLNT4JZs42pOiP3BwqerQI4Ms24VayN9rY65nybqTjXFOWexKOxg3+FCK6b5pu4bRzZ3JyrNW3NP8C6f2UxpZYUqKB+XfqXjg6vVepcc5VcX+SVBEZXFr18yWaMR6jxzQkeQToXSzXSFROlV60rkp6QLW/KNdE//WMtIm4NH9bNgCv4E5K5uIt49Z7P9JB90fNssKx5jiKq3IdWSDVndUJ6B4M/kRNdikgEuHfxHmUpEl+DTRv128du0dS/9BACnmn6vd1W3LV+KiD5EADij0lsyDikkdhMYiyFCa2QwsK/AtvsShUSVqys6EGziaVUJya2upLuyDENw+gAFlsA0QxCDlb8u7lphxTmtMkE6YSbehnSWKFtCJHI39rM27iX47cIVwanc0CGUPn7zcrFjJAAFPChvskXa4kqJCVDGtw7Q2XWOFxkDX9/BK0Ug99qpRic8ksR/2FDiRTcUmL9gpczQrLcWeJsNuGcD/+qwN6Yp5ub0H5iuyHbOGy5Hd6tQdxilT2j3HCoDVROWV+5tbT09Ay57dFe0Yeaxyp6ktsGs1NIycuSh6C7YEc/1vNB8W/hpBDd5kPtYFyPBWkXY40Zgr9Ijr4HtyF0gGvOGy/H3OjjgvnwMY8MbfiVk7BWUQVW22nNUM98a7yUJUHSYlKGgb8ryV+1I7OrGbaW4GpKRH7V3UiriTYWDirdYA0ir6ND0jr82aEOu0tqAtsgwK8uIZcCDUWQYEwlFfhe+inVbbywnPzVXkIcWKIp5BhrmEb8WVU4i7qClogzjGi9NQyXYYscgLrHN7/DQ9T9UNiSTtVXqS/DcMOOuVwAeOSVuikkcyD7hpHFkRGyP9DNJpthBhNhO0H0EgJuLTOX/pdIqP0ZpUuVPv6+/oAaHdsaADspWgSpOGkuT0mRfbWBerDbQn4PPY3xLUs+tWJI+Hm7O2h+HV4COplknCZ+ZWtDZlYATqvAxWtItzRNPVNO2X7ena1EgVKZyiJ9PQbxVoTtrV0xYcezgbhqyDmZssyV/3dnr1OlOSTZHv4Pj5rWnOwi4EXJujQhcmaW8q/0MySJUJgTFB/PTqMuhiUOf2Pf8/jxmfuMoSjZ5Pu7lsJoOWLj+FW/WMt6Hds/f4DILBB44FQpBXZAOmTddht4z69Gb3IHxmJShg8iYB/xt6SmWTxhVxZxqAt7jfWK9cZFe2gfEdlPkH/rM+hPX/PsRGWSC/GDeMSJE2fdj/1bLweyXazaluwZLXPKm2iK7ItqsgYjVzSreR5SENfXSqWL1r1Np8jDCwcvid/6TJ/MX7kgN6YaNGj4EV+fNYviTAFMa04L+VkJ/+LzTtOyFrmEiiGHvgStQkY7sAeUBnc468fAv5vQPtyy+XGAhi//ptt6aWVXdqXdVGL1BBYJ/nJb7rMbbPBUhnrLxMEvoREjzaexmaZ4wzVQXwWUWg/qmbHibP1XBpGVF3t2oNolmTxnQLmp5bu8gXQuJDMDS1Oyqswvgbr+OwG42UV1zu1G08DIxUfWH3vpQRM52oPymogR501hirjvSX4TTFWrDL+3Z746ZpiTDwyAw03WnNeka9Hq1pynT5rLjj0YlUEPlUg1yrjNj5wrvGnmwaKmxxaifq8/X2GH02slrYWrWQEvQk1jxMKzOAXWUaEZ17Ueit/em6HyJiWP/4tMvFgw0KCCPBaRjhNvVlMHJkmRcUMRnV4vwzgUNGpUXPNNNdtvQ6IjKwK7258hfj/TGvHjUeDsXgjA4XQdth82+OkZQwvF7olFmPiAOp80Zs0ALhnMFZJxcNfcbRAygJSt7JU1DgH/zVH7pdJi3mT/E6TVp5zVjz3r3k0I0rZ/PKb38uMUceSY7h49aSdXxpSKBatZM6JmRkcIBECuD/S+HO+2SQDsew7g27lj5JkR+gaaB2BW5tEy0FKTEO8tN6On1ZDLg/VNmad54fxXyWliXp9sCEMwQMIAQLeBdhdA3CHkvamdPmAahVFIVedb7rO/v+uCObxjhoS3C9pqlLcN/kK9DRJ81wnVU323X0fD/FtIkYD2+pARYTzITVQgqtCHGtln28ChqBTmM8zhR93sxqYC0yV2IL4Ufdj1l7GL7tQ5KC/LcvqTVq4WveY+AA0lLnKkeLanVqRWZqIdJLiELc/LEff1x4vZxTmpYXmRx097xmvuPVnzbxoduxsP8dSCeo6cjGN+fH6qB1dAw0ck9xD4gDFWvRJzSVEp3tCmYod/nsKFlDr8dMeBk29K9v2xhkf4TKFCeMYzPOVCo+Izp85yk4W8pXqxR6BzXYyB3SvUsiBryUMH5JRdAhRZrhWLLMPHOrLYNM0Iij/xsnlTv9GB3krNwsWlccyjt2BNJyKoH2V1UeVV4BCp/ujIwgDk9jciArudpKFdj2Qk6bqS1bf6HROzGxNmcJMXiMilx3iwpnE5/XpKiXpaXz5bjB4HjNWwddLdHmN6LmhPCfIoBf/LBEd8Lm2dVKzzifBRbZSbUX8HiEIDWwR1hbtBgicR21Z6jaQjds1VtDkPsfMGlIq5tXii+bgncFWJtvEb3CnaL6ZbIGKE3xXyfaWnQSEwbM6xPNSCHt019s5jm7wiqwMZEFMIwvnswV1ZD/D0dAgRlrUE7EMkWnPYu/SlLJb4MQYd57mdDGQ17N2sppe7UTXVbtweEhUHPbb5/dbazr8Y2G01eRlbGf9+ovGFXGnxxp6ikFiYOHegvSxx/ut4pNMci+KBvPYxTde2HZGH1cvgF1AcaKQnuREQ5fST9bdgZi1xqKnJdsK1DHgrkrrYPa+cPj82yilv0fINvW6vQtaxQSmunLpiPIm1WBHysQgUx0J0zEuXkz+MUpXDr9rk8HpsOwAWDu8U7sDjP2UYrjqdfUuOs5UYtjHQU66e1+hQ4BuPJfUD6IeurJOX9x3co6gXOnVF3F5yc9BfiMBfXbDKEyrMldxQJ/AeO8pHy+rcECC/HndOIrBf7QeIROWw7mTN29RtHDmlX7fxIZaSBbVA9EbbbFhnH9UaczqLIopZj5VFNvAboBI4Ee289djBBJEzLzUmssiTag2cGzDTpoh26ZxK/9qXbFwD59XfWSpwhzijKEAjacB4hm9yKZp3d4ia8hdOdhbJOeWUWvqHjfC8XhLEqlWUir1LDU+WX7K6IflPgvHAjXpXzQVlnpVOTNQx16WuBGlJaWyAKyYBfTZtM149IJl7tPLu35PMKMXP1RGQB8kj4HrtuBGp/fyavAoywX85SogmbrFismp8SnsY4zVeatcVfykVoHVKiGx5kPkBu0Otk113XXm0L+IQK7J3FEML9nd48kig80TWuDgod6jCcS8Du9FQ1zrlmO9g8BCxlT89uwfXVT78gxXXZNJsvG8Cp/yjrmdqoiIjZ137l5aDkuZqzYZdEiHpp4fky77ikBjORhzTbanvdJP3IouQfYC1mZLZR95eSWyoxHhEnaXymmRiBWfFTNbaUARjtT96sOkiZgL9RAWc/PcC0McZ1dtOl99q3txR1mDE8jq8irXykQuFxSKVCafKa5IQEDYLmYNQ7pjmBoMPi/+pUcTH/y+wgd7Yqd1rIj6QxeYQjnxQe8Wuw6JAeWcA8vr8kZjCPzCaToaCpgv3/DiSgzTo3avfqiLpnteyzmWyJbSqLR17M7DpE2HyOI8VCvxZe+sBlTltvhTY+7Rl+Vgxzw/Em1gAwMLY5tTCZmGyq+SlhYH3UuQNyNVVcOAzpEs4yzxyFzCam7w5sw+Sn54sNMZPchF7D19mJglKLQP5e+IJjP2JlsbqhNkhBs7yGvUwFuPnm5x9o4UW1Ty8agmdFiHvn2SQwEOZZ3L3FbydsZJwY48dL3t2xvdr7QNZ9Nl5J+xjuxlhIgW26GdkPxZ3AMVQQluJ+j0iFlHR5DvV7P6IKaFiRMlceXbTBUVYqP05u0RKz2KFwCoIVc2ipZoo9WDVEun6y4UNdpKA+K2UNK78PzgAgPEDW3hJHpzMKkD26enl0S5636tHEX/Khd1MiGvF/qDdOunztCmUWta/myWvK3WiARoeF0HQzwbYjaZCTxszV1HLWwm1ydqe4YmZlavNrYPnumJnlukEhbla/JOa+SgMd5cGZmKQG+SYMZTcV2MsBH+2ZVhi7o2TRvHzCKNut3cmalK+TIBfofq9zNY58zhhUCy2x3iUeIkhO1HLtMxn6CYj8TlahX0BLJg7448VfzYl+cwvGcti09fD2eBthLvmFDh8WD3Jo6PaEXFT/X1f95zOYm57slnh5DQX3k77HKUKEddOt3yJXs/AlE82L9xvebgYzCpfdM14w7ArpWKvKuJizrtBZZd2HQdxer/TA2JZvm5YhDBfE5LSAii/A30pKnE+ARzxg5/+uSWn+ixcQlw27lftVEjB4UXm6puK2RrmCvrrnss1b2kzwxSzDjXvbQO4dl0+QkZoUU+nTywzJ6dwPQuLZp8B8dXGYZ+p/Jyb1/jzViS7AfOtbP2fVXd9sVw6bbrMHRvOIn4jvhF+xI+LPLTHBIiak468UAbO6NPWTolWPNir8nvld9/1/W2HvLipNsZqvFPCkZan8k4p6FwHkTA7G9aOcBe4RKzKnGDnYYMCIXW733h4wkLI90qZD/RylijMJvm04t0bpAWze9h7xpSq3OnYg3PVNcnHG2vKOuJE3sBbZThL/1DylhzZ0kehUsQkFEDnyDFwjANjHPV/D0+kAGaqOoYlEZQOMqA0O2E+l11wO9uWjPVvfQ5EqotTyEtr74GqRYNKsYz3w80BmNXz3dV4AbuO5wKh6ZTeFRRsx/Xp7jBqW84o2JbvLO3MnxRG8MfcbsPstBwVEvubaPsXEGcMkUS9KleLH/gEP2rLIVf5jukDNa4/t2WclS/nTrVX+D83ORzmesQKS1zHUipMLfEhEyrRoshxg15j48vwuH12Jo052cEkoah8JF0PD3oc9y+SpCa4Pm6MF2DIWkr/0xW+PRRsSb7YHQsQCAOr9DK5xbTsTILw5TBla02R//4oGPcE0HF+3i6IIuHNcUfiTeOptICZuQ+pPjk1+mnvV03XMUIC7Od36AXal+skI4I+UzupO3xQ7o3xfsJqH8EzBx4NX54wuCb+jcFokX1d30J++O8UgVAxeZu2Z+MSFiAuuYeD1X+s6tu4FXW37NgwBgSFmupF04/N7WB8nIXMwBV9CRt4g7m/K2j87f/FuFQPTQeENXcYkLidkGH+KKACMxfST1veaNqB31fu0nyq1E7cQ5ejQEqkQVUbFzvDDrrhIhzw+Lecpt2OzIvZ8OWynYFDv8U+857Ka1Sp56hrg/nXExG4nf0K93StFyW/+qlVtfIEvO6R0VvsZKGn41f66+wn8uvdwGyH+dEEFyLjnGD/gMvmkiWsSrgzeyXb4RYKQBAk28FCCnU+03q5CANyQJwB8zOOzrCYp0qt8b3oOfwPzq5QG/oKZ3XIVtEZjARk7T+8Q/dgn6sEPxoBB9R5d5mZ7SFDVnTWbxdYfEJvs1zs5ojMOApBll/Hc8LFSeic0WU0jzwz6dmCFBNQedsRo/OT0M7ImSBgZkxuNe9uBEK8j9sg5L0bNGSFtA/SOzaNybm0an4FZhbi2oA3ALwl4xtePDDhDBZFIb1P4l0t4hQ13UJgQsff12wrwi+GD1n+CoDqpK6z4U7QOQoFDewc+DhowwHnZAD27vkXXu77rMMHV9FGg0Mlb3QHUSNRYUj4Hn/uIndyfAMAQLLLhRnDb/4Zsq7wzqHDu7uZInRwLo5vilnPJVclQCYIvo96F+QS2a8+LgFDsUJrwbeyqHgDDQRo8sVbOZsly1t4/WZs8X2kUR3oP/g6dN3xkSrRSrXs8tQgKjUxW5VU6ca2M/zTquVicrFOXbngdVZcrDySsdcJCFkQFk4BQkxgSHKCB+Pw8V7tv91uoRyl4N4rpvsac9lSw1l8HqZN/pH3h7DTgu61ruXSHyqf5tXPkOkE8HMZqdd/Dwp2C20mCFtHQAaJkEo18zVE4uyHExmpwy4agDUwdDBJx4M7NUIY07mcUsIZ9aHKCVlTpojlVbb/2F64wcop6LPI8iSsmxVsvZhVhLUW0hvmqMqS0VW+ndlvrVXJ7iDXmR7H9scOWXj+hzQjMHsw9m3fU2e8U45JP5D7y+W4vdVsqg3kREtqCM5JYGfE2oSGbO7fzdXB6M6+NcyrfR+euQZ+xkAYfmD7X0MkxIWkR/98Vez57dW2dN95cnZMNPy1s0h5DdvW3arFGhydPPItq2v/xX2fAF2UXZt3QEEYAJqboork5HovpRqTffbDPOQsFCk3EmjbBh1eBqdNFxSAuLlerBxr7UvSHTfzz/DnIAOM4mX5ukI9OeXYBPNdj5IS5N+dZ8e/ZjFd/+KkE/oc33xVr0WrPLpYVJ3E4B1fvBCaLbbV48EMpCwjNIiU4/BuJJvclCDGAa0OndTquaBKl4ONJN6187DYNLus03wh8YnlF5g6+2+uLiRK9QMXrWoOxqVgtiSnGRBwzBDqPphxvr3UY8d15buqyuty/iNpLCGvrgoXGvZrxTbbRMv0BieVZFtVHp3VjznTJSPjZDV8/CAS8odbOB7+0K3VLYuoSSO4SHHJaIlwazeCI49wPGRXeC5xGlbCj5fWt23ZUwpC8mSvmsKWhOqlWH2pO7kLSJlsTlfeFRcNzE7XGTa8XCZPdCro1KaSUDuHdP2Xmg7T/s01Pk2AmmsXDYoLRMN0EX/GgS8+1AG6jc0V71gKjfKubprW+vLPSvKXmvO0ubm7s9VjlaconISQITAbjAtEUBsebmYNMOzr4dU2SyuDIHrCO0JX7TwTlqEYpHm/OTEjKx7mpnwcXmYpFZr0lph7JQ6QKudRvlqrI1djx4mwHjCO6MtsicTWFF4h0HBV3+hk3RxAgG0qDqZUjx19TUo8t69PpNeeHGXYyqumRolRfnU2E+J9LPcXM3GF23lOj36V/IibxWCex+ihIQMbFY5EcnOyRtLfUYMQQniWxENzCBTDh4ThKdCybAmnRX4bCgVMOAAJ3Mu5CKin1n/IaLQIAPsEV59YDmmsEm4EAo5OgkivGCg/EVRWCGGquZXCA+0gLcWv/Q1AN8OIg5Y0UuxpdCSgOO2KUyd+E95mz/AID30HPn5c0PhdXvF7WxjtAafk/Qe8YQLY/+q3OkKcKshfKOk0plrRrR+FoEQapEkHvQey10mmjv35vMc0zLYLQftDhW96CQs6E0LfiHgJxRUwsISHlrxloMwOZSlQwpwsBYiYyDWTMN4l/ibIcsI9pRjBE2QdZ7sgQ88Q4Y8OSXJFwwxHjn9CaRwnygitFlvQfIIOs8a3pyG17XsjOLQ7W8Fot+bahf/kfAvbsm4v1IGvwRRHDzg1ai6icV+X6BQPb1DZI+c0j0ELfHZdJz0V4VcxCNLo+paqJAwmHxfD4Xda8rRs7rZkfuZLkG4TKytoZEL4Z67g67cj/mYwA41Y3TwufBk/WeP5i722F/MFRcvm5INHqTShwryyTUaOHn/8TojrWhGiIiHY8UEWxHRWVTFgS7vNxtpWFIAJqwOIhde4+3K8zxqN6cr9xQ58L+Pn5U9tmfQjJEIhkNXUnReWxDKs7wsAMU5lYj/Pui2Hl9eZtcdEv4xcTt6qzBSqT+zXb8ZLo/hQk7KiQBctG6nsJafKjWlTxT7YoeMXaZU+yUGBSr3l/HTvinKpsyJQV7sBk0PXcZmU3J2L6CDqtMCI/wqr0mQIL9+WPZScUvo6IedfiC3MguRV/IVbsNWEtw9soaERHOG6qJh+c1vzyPcQT5eL9xRjL5UxzfM9OIXM3r83hh0bqn1xUKF+qt5QKj+9eU/KQPaCXqJytKD0aXrSE3Y5FgdcW9OvtafU5DQw8OhiZgZn3tU8zDZjO0EEutP41400+qWTJYnQrgyj9gpFwq0vfC5PuP/Xtf4wbh+yIbN+Zt1+d+pzG4QjYh+yCmqMS+58ZyfkXjJT700Bq436q5Tf8fzcqSVMOorzDm0QlsVTtrpei0L66mWxpSzQuUhbTXbKloDJf+4muntDkswhjq4IHLZVtOxH1wzi0Xvpv0ajNFQAFQRzrg5Du2C6b7vhJN9t/aWQLoFqLbR3RVMwzwzAnFGonCq7He4aRjOG9ms8MD0n5OCBU1G+Z3TF1tnVquxfw4qmYsPhHHGK0IBJJlkPIZh9JLXCVBMJfRC+nJL17K6ajownCybhVJVKrlJ6H5HZsWMDMKZGEWv6fvY8jNPAC63iRFUNZ4ahHG7tZCTjVT8JrCaAb3HPVfTXyf42CsvyKkN3PxTNwr82E8mIb85i8pNulh0v5wJI47h27/OZhspjOZ8sAtV/CR/LhvXBQccB6Jf8tjD5IGnQUnrvCxdRc9Dpe17C7p2TyguIuitDwSKFnmXV9qr9S/o7pIZMMxkvn1RaZTTYjW6+4uahWcS+5DnneBo9gI7Gc/mBwtsnGBKwc1wmGyuMA1RLrO15uDnbdm4bm5dyupmnilv+Xfn/mXY6DF7IaAYdUVxHv6/2cQW1UwSUmWsHldKwIG+/94rjdnb/Hhfdw8IcKIxNF3soTDTytnclTJ7W4ynAL9yOpOqSARwTTVkSANKDI0T45A2xxY15HgUqeuH3F2heTyAa9NFmP+PVr8wK95e0OxP6QapRRhqImRhIjGl5BQJ5E8SVMHIf/UFvysYXZ0SSIjgiCrfnPBf3xPhrMMRj+Ivk68nrHpu5RxPXLhUSnrOsjHL9cSDCz7btgXeKc/aKitnUXupEr2yHowp1r8xjDB+2r4WhoM8ssma0q7kPh+a/Bml5/owblQqvYoJLGe5rcKo/kTb4HJyancr0CbxZhl+7S0sY9sbXXCHJNzpKwro/n2eMle10y7Mv45/i3ODKIl8Xt28HwgnazYj2nO3WhCjbxYbF5yq7tBBZTP/HEp2L6RgONcExcfeNKmNIl9VumFqC39agoAJxpch3mqfNUUJkAINXoWjkq4HArZQPNB1nxa9Z9ie4Dipjindy99E8j62wwdgpZDSZZ7250ayxxtzrjkJ5oGfuTdk/as52uu6+C8uMq8ddBKzGcY259MF3Pxln3GbCoyVddtX0PQhID81zGgwjwFr7bjRnz71dnVGatBxXHRT6RISGYAwNcsgkMvYUHs4zTwVOtS1CI4h9wvoz8ZML++6d/Kx35jFSfamCTWOKPE3ZE3z8T9goi4LJtcqCZ09sN16OzRpveWbMn7hocCzNfGUFs9+FDrLVQq30y5JtyTZjWIyRQ169txpdeX9EQoIWWPlZ2MkXCNj5Tu8im4+GjoFIi2XdiCEBlXPRMwyYIWP3X4HE0kS0XY7Hhr8nSN4ZBFwCBR/pYYY/4QM0dcftmor3wbLa+tCnT1yATd+VNFYiot74lE+JwOD/e8KiDxVISFaV/fZYJRDYFomI0jqE79o3ZdOklleJT6+FfgkjNDvhY/WVB0iOAzrwIDqFXt9xkHVNTl+c3dsRAIXa6/3kPvG+h+9WWcEYZpkwZkqKrO1U/EwNKgl2hiTD4RTGxXwqA5MAMqU85giNaa9zqIoB8SD/sl+zjwxL8dKmTpTvdzrwn8cwchf85Y1qUYqjee7QuhFy3ywqX0DPMmtlwm+OOWLD0SxvUNnKi+YcrI4YyycylqAYL5xMT+oxjVGsa569aKzWGjU0WQYlcKZS5b18QDR0L5R+cA+vBkUR3mzAgbZgB79NEJgGKf0Ah2p0nN/BrKLzY9Th7taApK+xD8+Ul6CJ7Zp1cdZgPmyq6680bXMyJtCFo8fDREVk1VPloo9YdIA3X9jCE9d/2O5B/QB93ZaAoVoBOn5um6RdCp/dRHQgHatStun8CdudMo9o/oCdkM3Xyp9L01Hmp1FGURfFdkyK+/i0psPwjR0qrzzpyFVoSR04fUj1pg="};
-const BUILT_AT = "2026.12.30 18:52 KST";
+const BUILT_AT = "2027.01.01 01:04 KST";
 
 const K = {
   pin: "ops_pin_b64",
@@ -1832,8 +1933,9 @@ const K = {
   monthOpen: "ops_month_open_v1", // v7.6 월별 합계 12개월 접기/펼치기 (없으면 PC 펌침 · 모바일 접힘)
   chartOpen: "ops_chart_open_v1", // v7.6 월별 실수령 채널 차트 접기/펼치기 (없으면 PC 펌침 · 모바일 접힘)     // 월 요약·세금 구분 접기/펼치기 (없으면 PC 펼침 · 모바일 접힘)
   delMeta: "ops_del_meta_v1",     // 사용자가 지운 meta_ 시드 ID 톰스톤(시트 가져오기·재방문 시 부활 방지)
-  sheetVer: "ops_sheet_ver_v1",   // 연결된 Apps Script 버전 (v1.1 미만 기타 · v1.2 미만 해외 · v1.3 미만 기타소득 8.8% 행 보류)
+  sheetVer: "ops_sheet_ver_v1",   // 연결된 Apps Script 버전 (v1.1 미만 기타 · v1.2 미만 해외 · v1.3 미만 기타소득 8.8% 행 · v1.4 미만 2027년 이후 항목 보류)
   fix1010: "ops_fix_261230_v1",   // v7.5.1 1회성: 10월 '네이버 만년상장' 88,000원 날짜 9/7 → 10/10 교정 완료 표시
+  year: "ops_year_v1",            // v7.7 선택 연도 (없으면 2026년)
 };
 
 /* 7채널 정의 — taxType: vat = 1·7월 부가세 10% 대상 · wh = 5월 종소세 3.3% 원천징수
@@ -1858,6 +1960,7 @@ const VAT_CH = CH.filter((c) => c.taxType === "vat");    // 스마트스토어 �
 let DATA = null;
 const state = {
   tab: "revenue",
+  year: null,           // v7.7 선택 연도 (2026·2027·2028 …) — 모든 집계·표·차트가 이 연도만 계산
   month: null,          // 공통 선택 월 (1~12 | "all") — 요약·세금 구분 + 목표·채널별 합계 + 건별 매출 내역
   ledgerFilter: "all",  // all | unpaid
   chFilter: "all",      // all | 채널 id (스토어·계산서·기타·해외·현금·크몽)
@@ -2014,9 +2117,9 @@ const mmdd = (iso) => { const d = parseISO(iso); return d ? pad2(d.getMonth() + 
    시간대 표기가 있는 값은 Asia/Seoul(KST, UTC+9 고정) 기준으로 날짜를 뽑아
    UTC 자정 직전(15:00Z) 값이 전날로 밀리지 않게 한다. */
 const MONTH_NAMES = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-function kstMonthDay(d) {
+function kstParts(d) {
   const t = new Date(d.getTime() + 9 * 3600 * 1000);
-  return { m: t.getUTCMonth() + 1, day: t.getUTCDate() };
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
 }
 function mdPair(m, day, fallbackMonth) {
   m = Math.round(Number(m)); day = Math.round(Number(day));
@@ -2024,14 +2127,16 @@ function mdPair(m, day, fallbackMonth) {
   if (!(m >= 1 && m <= 12) || !(day >= 1 && day <= 31)) return "";
   return m + "/" + day;
 }
-function normalizeSheetDate(raw, fallbackMonth) {
-  if (raw == null) return "";
-  if (raw instanceof Date) { if (isNaN(raw.getTime())) return ""; const k = kstMonthDay(raw); return mdPair(k.m, k.day, fallbackMonth); }
+const validYear = (y) => { const n = Number(y); return isFinite(n) && n >= 1900 && n <= 2200 ? Math.trunc(n) : 0; };
+/* v7.7 — 날짜 값을 {y, m, d}로 분해. 연도가 없는 "M/D" 등은 y: null */
+function sheetDateParts(raw, fallbackMonth) {
+  if (raw == null) return null;
+  if (raw instanceof Date) { if (isNaN(raw.getTime())) return null; const p = kstParts(raw); return { y: p.y, m: p.m, d: p.d }; }
   const s = String(raw).trim();
-  if (!s) return "";
+  if (!s) return null;
   /* 1) 연도 없는 "10/10" · "10-10" · "10.10" · "10월 10일" */
   let m = s.match(/^(\d{1,2})\s*(?:[\/.\-]|월)\s*(\d{1,2})\s*일?$/);
-  if (m) return mdPair(+m[1], +m[2]);
+  if (m) return { y: null, m: +m[1], d: +m[2] };
   /* 2) "2026-10-10" · "2026. 10. 10." · "2026년 10월 10일" (+ 시간[T ]HH:MM:SS, 시간대 Z/±HH:MM) */
   m = s.match(/^(\d{4})\s*(?:[\/.\-]|년)\s*(\d{1,2})\s*(?:[\/.\-]|월)\s*(\d{1,2})\s*일?(?:[\sT,]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?)?/);
   if (m) {
@@ -2039,26 +2144,72 @@ function normalizeSheetDate(raw, fallbackMonth) {
     if (tz) {
       const zone = tz === "Z" ? "Z" : tz.replace(/^([+-]\d{2})(\d{2})$/, "$1:$2");
       const d = new Date(m[1] + "-" + pad2(+m[2]) + "-" + pad2(+m[3]) + "T" + pad2(+m[4] || 0) + ":" + (m[5] || "00") + ":" + (m[6] || "00") + zone);
-      if (!isNaN(d.getTime())) { const k = kstMonthDay(d); return mdPair(k.m, k.day, fallbackMonth); }
+      if (!isNaN(d.getTime())) { const p = kstParts(d); return { y: p.y, m: p.m, d: p.d }; }
     }
-    return mdPair(+m[2], +m[3]);
+    return { y: +m[1], m: +m[2], d: +m[3] };
   }
   /* 3) JS Date.toString — "Sat Oct 10 2026 00:00:00 GMT+0900 (Korean Standard Time)" · "Oct 10, 2026" */
   m = s.match(/^(?:[A-Za-z]{3,9},?\s+)?([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})/);
-  if (m && MONTH_NAMES[m[1].slice(0, 3).toLowerCase()]) return mdPair(MONTH_NAMES[m[1].slice(0, 3).toLowerCase()], +m[2], fallbackMonth);
+  if (m && MONTH_NAMES[m[1].slice(0, 3).toLowerCase()]) return { y: +m[3], m: MONTH_NAMES[m[1].slice(0, 3).toLowerCase()], d: +m[2] };
   /* 4) "Sat, 10 Oct 2026 ..." */
   m = s.match(/^(?:[A-Za-z]{3,9},?\s+)?(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})/);
-  if (m && MONTH_NAMES[m[2].slice(0, 3).toLowerCase()]) return mdPair(MONTH_NAMES[m[2].slice(0, 3).toLowerCase()], +m[1], fallbackMonth);
+  if (m && MONTH_NAMES[m[2].slice(0, 3).toLowerCase()]) return { y: +m[3], m: MONTH_NAMES[m[2].slice(0, 3).toLowerCase()], d: +m[1] };
   /* 5) "10/10/2026" · "10-10-2026" */
   m = s.match(/^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})$/);
-  if (m) return mdPair(+m[1], +m[2], fallbackMonth);
+  if (m) return { y: +m[3], m: +m[1], d: +m[2] };
   /* 6) 일 숫자만("10", "10일") → fallbackMonth의 그 날 */
   m = s.match(/^(\d{1,2})\s*일?$/);
-  if (m) return mdPair(fallbackMonth || 0, +m[1], fallbackMonth);
-  return "";
+  if (m) { const mm = Math.round(Number(fallbackMonth) || 0); if (!(mm >= 1 && mm <= 12)) return null; return { y: null, m: mm, d: +m[1] }; }
+  return null;
 }
-/* 저장 형식 "M/D" ↔ 달력 피커 "YYYY-MM-DD" (긴 Date/ISO 문자열도 그대로 인식) */
-const dToISO = (e) => { const md = normalizeSheetDate(e && e.d, e && e.m).match(/^(\d{1,2})\/(\d{1,2})$/); if (!md) return ""; return new Date().getFullYear() + "-" + pad2(+md[1]) + "-" + pad2(+md[2]); };
+function normalizeSheetDate(raw, fallbackMonth) {
+  const p = sheetDateParts(raw, fallbackMonth);
+  return p ? mdPair(p.m, p.d, fallbackMonth) : "";
+}
+/* v7.7 — 날짜 값에 연도가 들어 있으면 그 연도(KST 기준)를, 없으면 fallbackYear를 돌려준다.
+   "2027-01-05" · "Sat Jan 05 2027 …" · "2027. 1. 5." · "1/5/2027" → 2027 · "1/5" → fallbackYear */
+function parseSheetYear(raw, fallbackYear) {
+  const p = sheetDateParts(raw);
+  if (p && p.y) return p.y;
+  return validYear(fallbackYear);
+}
+/* v7.7 — 항목의 연도: e.y → 날짜 문자열에 든 연도 → 2026(기존 항목) */
+function entryYear(e) {
+  if (!e) return BASE_YEAR;
+  const y = validYear(e.y);
+  if (y) return y;
+  return parseSheetYear(e.d, 0) || BASE_YEAR;
+}
+/* 저장 형식 "M/D" ↔ 달력 피커 "YYYY-MM-DD" (긴 Date/ISO 문자열도 그대로 인식)
+   v7.7 — 오늘 연도(new Date().getFullYear())를 쓰지 않고 그 항목의 연도(e.y)를 붙인다. 해가 바뀌어도 2026년 항목은 2026- 그대로. */
+const dToISO = (e) => { const md = normalizeSheetDate(e && e.d, e && e.m).match(/^(\d{1,2})\/(\d{1,2})$/); if (!md) return ""; return (Number(e && e.y) || BASE_YEAR) + "-" + pad2(+md[1]) + "-" + pad2(+md[2]); };
+
+/* ── v7.7 연도 도우미 ── */
+/* 선택 연도의 기본 월: 올해면 이번 달(건이 있을 때) → 없으면 데이터가 있는 가장 늦은 달 → 빈 연도면 1월(올해는 이번 달) */
+function defaultMonthForYear(entries, year, nowD) {
+  const nowY = nowD.getFullYear(), nowM = nowD.getMonth() + 1;
+  if (year === nowY && entries.some((e) => monthOf(e) === nowM)) return nowM;
+  const ms = entries.map(monthOf);
+  if (ms.length) return Math.max.apply(null, ms);
+  return year === nowY ? nowM : 1;
+}
+/* 새 항목 달력 기본 날짜 — 그 연도가 올해면 오늘, 아니면 그 해 1월 1일 */
+function defaultDateForYear(year) {
+  const d = new Date();
+  const y = validYear(year) || BASE_YEAR;
+  return y === d.getFullYear() ? isoToday() : y + "-01-01";
+}
+/* 연도 탭 목록 — 2026 기준연도 · 데이터가 있는 연도 · 올해 · 올해+1년까지 자동 확장 */
+function yearList(entries, ySel, nowD) {
+  const nowY = nowD.getFullYear();
+  const set = {};
+  [BASE_YEAR, nowY, nowY + 1, validYear(ySel)].forEach((y) => { if (y) set[y] = true; });
+  entries.forEach((e) => { set[entryYear(e)] = true; });
+  const ys = Object.keys(set).map(Number).filter((y) => y >= 2000 && y <= 2200).sort((a, b) => a - b);
+  const out = [];
+  for (let y = ys[0]; y <= ys[ys.length - 1] && out.length < 24; y++) out.push(y);
+  return out;
+}
 
 function toast(msg, ms = 2400, kind, action) {
   const wrap = $("#toast-wrap");
@@ -2173,8 +2324,9 @@ function render() {
   const bk = document.getElementById("brand-kicker"); if (bk) bk.textContent = m.kicker || "NEWRANG REVENUE";
   const pu = document.getElementById("page-updated"); if (pu) pu.textContent = m.updated ? "UPDATE " + m.updated : "";
   $("#page-title").textContent = m.title || "매출 현황";
-  const subTxt = String(m.subtitle || "").replace(/(\d+)채널/, CH.length + "채널");
-  $("#page-sub").textContent = subTxt + (m.version ? " · " + m.version : "");
+  /* v7.7 — 부제는 올해·월 고정 문구 대신 지금 구조를 그대로 쓰고 버전은 APP_VERSION */
+  const subTxt = "PC 브라우저용 · " + CH.length + "채널 항목별 매출 · 연도별 분리 · 구글 시트 연동";
+  $("#page-sub").textContent = subTxt + " · " + APP_VERSION;
 
   const tools = $("#tools"); tools.innerHTML = "";
   const saveChip = el("span", "save-chip");
@@ -2272,7 +2424,7 @@ function revSeed() {
   const rows = (DATA.revenue && DATA.revenue.entries) || [];
   return rows.map((r, i) => {
     const e = {
-      id: r.id || ("b" + i), m: Number(r.m) || 1, d: normalizeSheetDate(r.d, Number(r.m) || 1) || String(r.d || ""), ch: chDef(r.ch).id,
+      id: r.id || ("b" + i), y: entryYear(r), m: Number(r.m) || 1, d: normalizeSheetDate(r.d, Number(r.m) || 1) || String(r.d || ""), ch: chDef(r.ch).id,
       item: r.item || "", gross: Number(r.gross) || 0, memo: r.memo || "",
       paid: r.paid !== false,
     };
@@ -2305,8 +2457,12 @@ function revLoad() {
     const origCh = String(e.ch == null ? "" : e.ch);
     const ch = chDef(origCh).id;
     if (ch !== origCh) migrated = true;   // helper → etc 등 자동 마이그레이션
+    /* v7.7 — 연도 y: 이미 있으면 그대로, 없으면 날짜 문자열에 든 연도 → 없으면 2026년 고정 */
+    const hasY = !!validYear(e.y);
+    const y = hasY ? validYear(e.y) : (parseSheetYear(e.d, 0) || BASE_YEAR);
+    if (!hasY) migrated = true;
     return {
-      id, m: Number(e.m) || 1, d: nd || raw, ch,
+      id, y, m: Number(e.m) || 1, d: nd || raw, ch,
       item: String(e.item || ""), gross: Number(e.gross) || 0, ship: Number(e.ship) || 0,
       memo: String(e.memo || ""), paid: e.paid !== false, ov: e.ov && typeof e.ov === "object" ? e.ov : null,
     };
@@ -2321,7 +2477,7 @@ function revLoad() {
     const dup = entries.some((e) => e.id === id || (e.m === mm && e.d === d && e.ch === chDef(r.ch).id && e.item === String(r.item || "")));
     if (dup) return;
     entries.push({
-      id, m: mm, d, ch: chDef(r.ch).id, item: String(r.item || ""), gross: Number(r.gross) || 0,
+      id, y: entryYear(r), m: mm, d, ch: chDef(r.ch).id, item: String(r.item || ""), gross: Number(r.gross) || 0,
       ship: Number(r.ship) || 0, memo: String(r.memo || ""), paid: r.paid !== false, ov: r.ovSettle ? { settle: Number(r.ovSettle) } : (r.ov || null),
     });
     migrated = true;
@@ -2426,12 +2582,18 @@ const SHEET_HOME = "https://docs.google.com/spreadsheets/d/1wUWhs8V8qSCk9zB5rTTP
 function entryPayload(e) {
   const adj = e.ov && e.ov.settle != null ? Math.round(Number(e.ov.settle) || 0) : "";
   return {
-    id: String(e.id || ""), m: Number(e.m) || 1, d: normalizeSheetDate(e.d, e.m) || String(e.d || ""), ch: e.ch || "cash",
+    id: String(e.id || ""), y: entryYear(e), m: Number(e.m) || 1, d: normalizeSheetDate(e.d, e.m) || String(e.d || ""), ch: e.ch || "cash",
     item: String(e.item || ""), gross: Math.round(Number(e.gross) || 0), ship: Math.round(Number(e.ship) || 0),
     memo: String(e.memo || ""), paid: e.paid !== false, adj,
   };
 }
-const sigOf = (p) => JSON.stringify([p.m, p.d, p.ch, p.item, p.gross, p.ship || 0, p.memo || "", p.paid !== false, p.adj === "" || p.adj == null ? "" : p.adj]);
+/* v7.7 — 지문(서명)은 2026년 항목에 대해 v7.6.2와 글자 하나까지 같게 유지해 기존 기준선(ops_sheet_base_v1)이
+   깨지지 않게 한다(전체 재전송 방지). 2026년이 아닌 항목에만 "|y연도"를 끝에 붙인다. */
+const sigOf = (p) => {
+  const base = JSON.stringify([p.m, p.d, p.ch, p.item, p.gross, p.ship || 0, p.memo || "", p.paid !== false, p.adj === "" || p.adj == null ? "" : p.adj]);
+  const y = Number(p.y) || BASE_YEAR;
+  return y === BASE_YEAR ? base : base + "|y" + y;
+};
 const mapSig = (entries) => { const m = {}; entries.forEach((e) => { const p = entryPayload(e); if (p.id) m[p.id] = sigOf(p); }); return m; };
 function syncErr(err) {
   const s = String((err && err.message) || err || "");
@@ -2439,7 +2601,8 @@ function syncErr(err) {
   if (s === "LOCK") return "시트가 다른 작업 중입니다";
   if (s === "timeout") return "시트 응답이 없습니다";
   if (s === "UNKNOWN_ACTION") return "스크립트 버전이 오래됐습니다";
-  if (s === "SCRIPT_OLD") return "시트 스크립트를 v1.3로 다시 배포해야 기타소득 (8.8%) 행을 보낼 수 있습니다";
+  if (s === "SCRIPT_OLD") return "시트 스크립트를 v1.3 이상으로 다시 배포해야 기타소득 (8.8%) 행을 보낼 수 있습니다";
+  if (s === "SCRIPT_OLD_YEAR") return "시트 스크립트를 v1.4로 다시 배포해야 2027년 이후 항목을 시트에 쓸 수 있습니다 (2026년 항목은 지금도 전송됩니다)";
   if (/Failed to fetch|NetworkError|Load failed/i.test(s)) return "시트에 연결하지 못했습니다 (배포 액세스 '모든 사용자' 확인)";
   return s || "알 수 없는 오류";
 }
@@ -2485,13 +2648,20 @@ const SheetSync = {
   setQueue(q) { rawSet(K.sheetQueue, q); },
   pending() { const q = this.queue(); return Object.keys(q.u).length + q.d.length; },
   lastAt() { const s = loadLS(K.sheetLast, null); return s ? new Date(s) : null; },
-  /* 연결된 Apps Script 버전 — 응답의 version 필드를 기억. v1.1 미만은 기타, v1.2 미만은 해외, v1.3 미만은 기타소득 8.8% 행을 보내지 않는다 */
+  /* 연결된 Apps Script 버전 — 응답의 version 필드를 기억. v1.1 미만은 기타, v1.2 미만은 해외, v1.3 미만은 기타소득 8.8% 행, v1.4 미만은 2026년이 아닌 항목을 보내지 않는다 */
   scriptVer() { const v = parseFloat(loadLS(K.sheetVer, null)); return isFinite(v) ? v : null; },
+  yearSupported() { const v = this.scriptVer(); return v != null && v >= 1.4; },
   chSupported(ch) {
     const v = this.scriptVer();
     if (ch === "etc88") return v != null && v >= 1.3;
     if (ch === "global") return v != null && v >= 1.2;
     if (ch === "etc") return v != null && v >= 1.1;
+    return true;
+  },
+  /* v7.7 — 한 항목을 지금 연결된 스크립트로 보낼 수 있는지: 채널 지원 + (2026년 항목 또는 v1.4 연도 열 지원) */
+  entrySupported(p) {
+    if (!this.chSupported(normChId(p && p.ch))) return false;
+    if (entryYear(p) !== BASE_YEAR && !this.yearSupported()) return false;
     return true;
   },
   async ensureVer() { if (this.scriptVer() != null) return; try { await this.call("ping", {}, 8000); } catch (e) {} },
@@ -2524,6 +2694,8 @@ const SheetSync = {
     const q = this.queue();
     const base = this.base();
     const cur = new Map(entries.map((e) => [String(e.id), entryPayload(e)]));
+    /* 로컬에서 지운 항목의 대기 중 추가·수정(보류 포함)은 버린다 */
+    Object.keys(q.u).forEach((id) => { if (!cur.has(id)) delete q.u[id]; });
     cur.forEach((p, id) => {
       const di = q.d.indexOf(id);
       if (di >= 0) q.d.splice(di, 1);
@@ -2601,15 +2773,17 @@ const SheetSync = {
     try {
       await this.ensureVer();
       /* 예전 세션에서 대기열에 들어간 긴 날짜 문자열도 보내기 전에 "M/D"로 고치고,
-         연결된 스크립트가 지원하지 않는 채널(구버전의 기타·해외)은 대기열에 남겨 둔다 */
+         연결된 스크립트가 지원하지 않는 채널(구버전의 기타·해외·기타소득 8.8%)과
+         v1.4 미만에서의 2027년 이후 항목은 대기열에 남겨 둔다 */
       const heldU = {};
       const ups = [];
       Object.keys(q.u).forEach((id) => {
-        const p = Object.assign({}, q.u[id], { d: normalizeSheetDate(q.u[id].d, q.u[id].m) || String(q.u[id].d || "") });
-        if (this.chSupported(p.ch)) ups.push(p); else heldU[id] = q.u[id];
+        const src = q.u[id];
+        const p = Object.assign({}, src, { d: normalizeSheetDate(src.d, src.m) || String(src.d || ""), y: entryYear(src) });
+        if (this.entrySupported(p)) ups.push(p); else heldU[id] = src;
       });
       if (!ups.length && !q.d.length) { this.state = "ok"; this.msg = ""; this.paint(); return; }
-      const allOk = revLoad().every((e) => this.chSupported(chDef(e.ch).id));
+      const allOk = revLoad().every((e) => this.entrySupported(entryPayload(e)));
       if (ups.length > 25 && allOk && !Object.keys(heldU).length) {
         const all = revLoad();
         const r = await this.call("bulk", { entries: all.map(entryPayload) }, 45000);
@@ -2630,9 +2804,11 @@ const SheetSync = {
       rawSet(K.sheetLast, new Date().toISOString());
       this.partial = null;
       this.state = "ok"; this.tryN = 0; this.msg = "";
-      /* 구버전(v1.3 미만)이라 보류 중이던 기타소득 8.8% 배너는 스크립트가 올라가 대기열이 비면 내린다 */
+      /* 구버전이라 보류 중이던 배너는 스크립트가 올라가 대기열이 비면 내린다 */
       const sb = document.getElementById("script-banner");
       if (sb && this.scriptVer() != null && this.scriptVer() >= 1.3) sb.remove();
+      const syb = document.getElementById("script-year-banner");
+      if (syb && this.yearSupported()) syb.remove();
       refreshSheetModal();
     } catch (err) {
       /* 부분 반영은 같은 결과가 반복될 가능성이 커서 자동 재시도를 켜지 않고 경고만 남긴다 */
@@ -2656,6 +2832,8 @@ const SheetSync = {
       await this.ensureVer();
       const bad = all.filter((e) => !this.chSupported(chDef(e.ch).id));
       if (bad.length) throw new Error("SCRIPT_OLD");
+      const badYear = all.filter((e) => entryYear(e) !== BASE_YEAR);
+      if (badYear.length && !this.yearSupported()) throw new Error("SCRIPT_OLD_YEAR");
       const r = await this.call("bulk", { entries: all.map(entryPayload) }, 60000);
       /* v7.6.2 — ok:true 만 믿지 않고 실제 기록된 건수(r.written)를 전체 건수와 대조한다.
          일부만 기록됐으면(예: 175건 중 102건) 초록불·기준선 갱신 없이 경고를 띄운다 */
@@ -2692,7 +2870,7 @@ const SheetSync = {
       const list = (r.entries || []).map((e, i) => {
         const mm = Number(e.m) || 1;
         return {
-          id: e.id || "s" + i, m: mm, d: normalizeSheetDate(e.d, mm) || String(e.d || ""), ch: chDef(e.ch).id,
+          id: e.id || "s" + i, y: entryYear({ y: e.y, d: e.d }), m: mm, d: normalizeSheetDate(e.d, mm) || String(e.d || ""), ch: chDef(e.ch).id,
           item: String(e.item || ""), gross: Number(e.gross) || 0, ship: Number(e.ship) || 0,
           memo: String(e.memo || ""), paid: e.paid !== false,
           ov: e.adj === "" || e.adj == null ? null : { settle: Number(e.adj) || 0 },
@@ -2956,8 +3134,12 @@ function refreshSheetModal() {
     pa.id = "sheet-partial-warn"; pa.setAttribute("role", "alert");
     body.appendChild(pa);
   }
-  if (c.url && c.token && !(sv != null && sv >= 1.3)) {
-    const wn = el("p", "ms-note warn", "이 시트 스크립트는 v" + (sv != null ? sv.toFixed(1) : "1.2 이하(미확인)") + "입니다. 아래 코드(v1.3)를 붙여넣고 [배포 관리 → 새 버전 배포] 후 [연결 테스트]를 누르면 기타소득 (8.8%) 행까지 시트로 보낼 수 있습니다. 그 전까지 기타소득 (8.8%) 행만 전송을 보류하며 기존 시트 데이터는 그대로 둡니다.");
+  if (c.url && c.token && !(sv != null && sv >= 1.4)) {
+    const oldV = sv != null ? sv.toFixed(1) : "1.2 이하(미확인)";
+    const vmsg = (sv != null && sv >= 1.3)
+      ? "이 시트 스크립트는 v" + oldV + "입니다. 아래 코드(v1.4)를 붙여넣고 [배포 관리 → 새 버전 배포] 후 [연결 테스트]를 누르면 맨 끝 '연도' 열(P열)이 추가되어 2027년 이후 항목도 연도와 함께 저장됩니다. 그 전까지 2026년 항목은 지금처럼 전송되고 2027년 이후 항목만 전송을 보류하며 기존 시트 데이터(A~O열·수식)는 그대로입니다."
+      : "이 시트 스크립트는 v" + oldV + "입니다. 아래 코드(v1.4)를 붙여넣고 [배포 관리 → 새 버전 배포] 후 [연결 테스트]를 누르면 기타소득 (8.8%) 행과 '연도' 열(2027년 이후 항목)까지 시트로 보낼 수 있습니다. 그 전까지 기타소득 (8.8%) 행·2027년 이후 항목은 전송을 보류하며 기존 시트 데이터는 그대로 둡니다.";
+    const wn = el("p", "ms-note warn", vmsg);
     wn.id = "sheet-ver-warn";
     body.appendChild(wn);
   }
@@ -3038,7 +3220,7 @@ function refreshSheetModal() {
     '<li>유형 <b>웹 앱</b> · 실행 <b>나</b> · 액세스 <b>모든 사용자</b></li>' +
     '<li><b>배포</b> 후 나오는 <b>웹 앱 URL</b>(…/exec)을 복사</li>' +
     "</ol>";
-  s2.appendChild(el("p", "ms-note", "액세스가 '모든 사용자'가 아니면 이 페이지에서 시트로 보낼 수 없습니다. 코드를 고친 뒤에는 [배포 관리]에서 새 버전으로 다시 배포하세요. v1.3부터 '기타소득 (8.8%)' 채널(수식: 지급액×8% 소득세 + 그 10% 지방소득세, 원 단위 절사)이 시트 수식에 들어갑니다. 기존 '기타 (3.3%)'·'해외 플랫폼(영세율 0%)' 수식과 시트 데이터는 그대로입니다."));
+  s2.appendChild(el("p", "ms-note", "액세스가 '모든 사용자'가 아니면 이 페이지에서 시트로 보낼 수 없습니다. 코드를 고친 뒤에는 [배포 관리]에서 새 버전으로 다시 배포하세요. v1.3부터 '기타소득 (8.8%)' 채널(수식: 지급액×8% 소득세 + 그 10% 지방소득세, 원 단위 절사)이 시트 수식에 들어갑니다. v1.4부터 맨 끝 P열에 '연도' 열이 추가되어 2027년 이후 항목도 같은 '매출 항목' 탭에 연도와 함께 저장됩니다(기존 A~O열·수식·데이터는 그대로)."));
   body.appendChild(s2);
 
   /* 3 — URL (v7.6.2: 모바일은 입력칸 전체 폭 + [복사]·[연결 테스트] 아래 줄, PC는 한 줄에 나란히) */
@@ -3106,7 +3288,14 @@ function refreshSheetModal() {
   const bulk = el("button", "btn sm", "전체 올리기"); bulk.type = "button";
   bulk.addEventListener("click", async () => {
     if (!SheetSync.on()) { hint.textContent = "먼저 연결하세요."; hint.className = "ms-note err"; return; }
-    if (!confirm("현재 대시보드의 매출 " + revLoad().length + "건으로 시트를 다시 채웁니다. 시트 스크립트가 v1.3이어야 '기타소득 (8.8%)' 행까지 정확히 기록됩니다. 계속할까요?")) return;
+    const all = revLoad();
+    const nonBase = all.filter((e) => entryYear(e) !== BASE_YEAR).length;
+    if (nonBase && !SheetSync.yearSupported()) {
+      hint.textContent = "시트 스크립트가 v" + (SheetSync.scriptVer() != null ? SheetSync.scriptVer().toFixed(1) : "1.3 이하") + "라 2027년 이후 항목 " + nonBase + "건을 시트에 쓸 수 없습니다. 아래 v1.4 코드로 다시 배포한 뒤 [연결 테스트]를 누르세요. (시트 데이터는 그대로입니다)";
+      hint.className = "ms-note err";
+      return;
+    }
+    if (!confirm("현재 대시보드의 매출 " + all.length + "건(모든 연도)으로 시트를 다시 채웁니다. 시트 스크립트가 v1.4여야 2027년 이후 항목까지 연도와 함께 정확히 기록됩니다. 계속할까요?")) return;
     bulk.disabled = true; bulk.textContent = "올리는 중…";
     try { await SheetSync.bulkPush(); } catch (e) {} finally { bulk.disabled = false; bulk.textContent = "전체 올리기"; }
   });
@@ -3117,11 +3306,16 @@ function refreshSheetModal() {
       toast("아직 시트로 못 보낸 변경 " + SheetSync.pending() + "건이 있습니다. [대기 건 지금 보내기]를 먼저 눌러 주세요.", 5200, "error");
       return;
     }
-    if (!confirm("시트 내용으로 이 브라우저의 매출을 덮어씁니다. 시트에서 직접 고친 내용을 가져올 때만 쓰세요.")) return;
+    if (!confirm(SheetSync.yearSupported()
+      ? "시트 내용으로 이 브라우저의 매출(모든 연도)을 덮어씁니다. 시트에서 직접 고친 내용을 가져올 때만 쓰세요."
+      : "시트 내용으로 이 브라우저의 2026년 매출을 덮어씁니다(스크립트 v1.3은 연도 열이 없어 2026년만 가져오고, 2027년 이후 로컬 항목은 그대로 둡니다). 시트에서 직접 고친 내용을 가져올 때만 쓰세요.")) return;
     pull.disabled = true; pull.textContent = "가져오는 중…";
     try {
       const list = await SheetSync.pullSheet();
-      if (revSave(list)) { toast("시트에서 " + list.length + "건을 가져왔습니다"); render(); }
+      /* v1.3 시트에는 연도 열이 없어 2026년 행만 돌아온다 — 로컬의 2027년 이후 항목은 유지 */
+      const keep = SheetSync.yearSupported() ? [] : revLoad().filter((e) => entryYear(e) !== BASE_YEAR);
+      const merged = keep.concat(list);
+      if (revSave(merged)) { toast("시트에서 " + list.length + "건을 가져왔습니다" + (keep.length ? " · 2027년 이후 로컬 " + keep.length + "건 유지" : "")); render(); }
     } catch (err) {
       toast("가져오기 실패 · " + syncErr(err), 4000, "error");
     } finally { pull.disabled = false; pull.textContent = "시트에서 가져오기"; }
@@ -3273,15 +3467,88 @@ function taxGuideBox() {
   return box;
 }
 
-/* ── v7.6 시트 스크립트 v1.3 미만에서 대기열에 보류된 기타소득(8.8%) 행 수 ── */
+/* ── v7.6 시트 스크립트 v1.3 미만에서 대기열에 보류된 기타소득(8.8%) 행 수 (2026년 행만 · 2027년 이후는 연도 배너로 집계) ── */
 function heldE88Count() {
   try {
     if (!SheetSync.on()) return 0;
     const v = SheetSync.scriptVer();
     if (v != null && v >= 1.3) return 0;
     const q = SheetSync.queue();
-    return Object.keys(q.u || {}).filter((id) => q.u[id] && normChId(q.u[id].ch) === "etc88").length;
+    return Object.keys(q.u || {}).filter((id) => q.u[id] && normChId(q.u[id].ch) === "etc88" && entryYear(q.u[id]) === BASE_YEAR).length;
   } catch (e) { return 0; }
+}
+/* ── v7.7 시트 스크립트 v1.4 미만에서 대기열에 보류된 2027년 이후 항목 수 ── */
+function heldYearCount() {
+  try {
+    if (!SheetSync.on() || SheetSync.yearSupported()) return 0;
+    const q = SheetSync.queue();
+    return Object.keys(q.u || {}).filter((id) => q.u[id] && entryYear(q.u[id]) !== BASE_YEAR).length;
+  } catch (e) { return 0; }
+}
+function scriptYearBanner(held) {
+  const v = SheetSync.scriptVer();
+  const b = el("div", "script-banner"); b.id = "script-year-banner"; b.setAttribute("role", "status");
+  const txt = el("span", "sb-text");
+  txt.innerHTML = "<b>시트 스크립트 v1.4 업데이트 필요</b> — 2027년 이후 항목 " + held + "건이 구버전(v" + (v != null ? v.toFixed(1) : "1.3 이하") + ") 연결이라 시트 전송을 보류 중입니다. 2026년 항목은 그대로 전송되고 기존 시트 데이터도 그대로입니다.";
+  const btn = el("button", "btn sm primary", "v1.4 코드 받기 · 설정 열기"); btn.type = "button";
+  btn.addEventListener("click", openSheetModal);
+  b.append(txt, btn);
+  return b;
+}
+/* ── v7.7 선택 연도에 항목이 없을 때 안내 ── */
+function emptyYearNotice() {
+  const y = state.year;
+  const counts = {};
+  REV.forEach((e) => { const ey = entryYear(e); counts[ey] = (counts[ey] || 0) + 1; });
+  const other = [BASE_YEAR].concat(Object.keys(counts).map(Number).filter((v) => v !== y).sort((a, b) => b - a)).find((v) => counts[v]);
+  const box = el("div", "empty-year"); box.id = "empty-year"; box.setAttribute("role", "status");
+  const txt = el("div", "ey-text");
+  const title = el("div", "ey-title");
+  title.innerHTML = "<b>아직 " + y + "년 항목이 없어요.</b>";
+  txt.appendChild(title);
+  const sub = el("div", "ey-sub");
+  sub.textContent = (other ? "(" + other + "년 " + (other === BASE_YEAR ? "마감 " : "") + counts[other] + "건은 '" + other + "년' 탭에서 확인) · " : "") + "새 항목을 추가하면 " + y + "년에만 합산됩니다.";
+  txt.appendChild(sub);
+  box.appendChild(txt);
+  if (other) {
+    const go = el("button", "btn sm primary", other + "년 보기"); go.type = "button";
+    go.addEventListener("click", () => setYear(other));
+    box.appendChild(go);
+  }
+  return box;
+}
+/* ── v7.7 연도 선택기 (상단) ── */
+function paintYearBar() {
+  const bar = document.getElementById("year-bar");
+  if (!bar) return;
+  bar.innerHTML = "";
+  const nowD = new Date();
+  const tabs = el("div", "year-tabs");
+  tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "연도 선택");
+  yearList(REV, state.year, nowD).forEach((y) => {
+    const cnt = REV.filter((e) => entryYear(e) === y).length;
+    const b = el("button", "year-tab" + (y === state.year ? " on" : ""));
+    b.type = "button"; b.dataset.year = String(y);
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", y === state.year ? "true" : "false");
+    b.setAttribute("aria-label", y + "년 " + cnt + "건" + (y === nowD.getFullYear() ? " (올해)" : ""));
+    b.appendChild(document.createTextNode(y + "년"));
+    b.appendChild(el("span", "y-cnt", cnt + "건"));
+    b.addEventListener("click", () => setYear(y));
+    tabs.appendChild(b);
+  });
+  bar.appendChild(tabs);
+  bar.appendChild(el("span", "year-hint", "연도별로 합계·세금·차트를 따로 계산합니다"));
+}
+function setYear(y) {
+  y = validYear(y) || BASE_YEAR;
+  if (state.year === y) return;
+  state.year = y;
+  rawSet(K.year, y);
+  const list = REV.filter((e) => entryYear(e) === y);
+  if (state.month !== "all") state.month = defaultMonthForYear(list, y, new Date());
+  buildMain();
+  toast(y + "년 보기" + (list.length ? " · " + list.length + "건" : " · 아직 항목 없음"), 1700);
 }
 function scriptUpdateBanner(held) {
   const v = SheetSync.scriptVer();
@@ -3301,8 +3568,13 @@ function buildMain() {
   const target = Number(r.target) || Number(DATA.target) || 5000000;
   const floor = Number(r.floor) || Number(DATA.floor) || 4150000;
   REV = revLoad();
-  const nowM = new Date().getMonth() + 1;
-  const defM = defaultMonth(REV, nowM);
+  const nowD = new Date();
+  const nowM = nowD.getMonth() + 1;
+  /* v7.7 — 선택 연도: 저장된 값(마지막으로 본 연도)이 없으면 2026년(마감·세무 기준)으로 연다 */
+  if (!validYear(state.year)) state.year = validYear(loadLS(K.year, null)) || BASE_YEAR;
+  paintYearBar();
+  const YEAR_REV = REV.filter((e) => entryYear(e) === state.year);
+  const defM = defaultMonthForYear(YEAR_REV, state.year, nowD);
   if (!state.month) state.month = defM;
 
   /* ═══ 1. 항목 입력·수정 ═══ */
@@ -3317,7 +3589,7 @@ function buildMain() {
   sInput.appendChild(ih);
 
   const form = el("div", "rev-form");
-  const fDate = el("input", "field field-date-sm"); fDate.id = "rev-date"; fDate.type = "date"; fDate.value = isoToday(); fDate.setAttribute("aria-label", "날짜");
+  const fDate = el("input", "field field-date-sm"); fDate.id = "rev-date"; fDate.type = "date"; fDate.value = defaultDateForYear(state.year); fDate.setAttribute("aria-label", "날짜");
   fDate.title = "달력에서 날짜 선택";
   const fCh = el("select", "inline-select ch-pick"); fCh.id = "rev-ch"; fCh.setAttribute("aria-label", "채널");
   CH.forEach((c) => { const o = el("option", "", c.label); o.value = c.id; fCh.appendChild(o); });
@@ -3393,7 +3665,7 @@ function buildMain() {
   const kdefs = [
     ["unpaid", "미입금", "받아야 할 돈 · 눌러서 보기"],
     ["cash", "현금·무증빙", "부가세·3.3% 없음 · 입력 금액 그대로"],
-    ["yRecv", "올해 누적 실수령", "연 누적 · " + CH.length + "채널 합계"],
+    ["yRecv", state.year + "년 누적 실수령", state.year + "년 누적 · " + CH.length + "채널 합계"],
   ];
   kdefs.forEach(([k, l, s]) => {
     const box = el("div", "kpi");
@@ -3462,7 +3734,7 @@ function buildMain() {
   const ltools = el("div", "ledger-tools");
   const ledgerPick = monthPicker("ledger-month", state.month, true, (v) => { state.month = v; paintAll(); });
   const searchIn = el("input", "field ledger-search"); searchIn.type = "search"; searchIn.id = "ledger-search";
-  searchIn.placeholder = "내용 검색 (전체 월)"; searchIn.setAttribute("aria-label", "내용 검색");
+  searchIn.placeholder = "내용 검색 (" + state.year + "년 전체 월)"; searchIn.setAttribute("aria-label", "내용 검색");
   searchIn.value = state.search || "";
   searchIn.addEventListener("input", () => { state.search = searchIn.value; paintEntries(); });
   const filterBtn = el("button", "filter-chip", "미입금만 보기"); filterBtn.type = "button";
@@ -3492,7 +3764,7 @@ function buildMain() {
   const editBar = el("div", "edit-bar");
   const resetBtn = el("button", "btn sm", "엑셀 원본으로 복원"); resetBtn.type = "button";
   resetBtn.addEventListener("click", () => {
-    if (!confirm("입력·수정한 매출을 모두 지우고 엑셀 원본 항목으로 되돌립니다. 계속할까요?")) return;
+    if (!confirm("모든 연도의 입력·수정한 매출을 지우고 엑셀 원본 항목(2026년 143건)으로 되돌립니다. 계속할까요?")) return;
     try { localStorage.removeItem(K.rev); } catch (e) {}
     REV = revLoad(); rebuild(); toast("엑셀 원본으로 되돌렸습니다.");
   });
@@ -3506,9 +3778,12 @@ function buildMain() {
     fr.onload = () => {
       try {
         const parsed = JSON.parse(fr.result);
-        const list = Array.isArray(parsed) ? parsed : parsed.entries;
+        /* [{...}] · { entries: [...] } · 전체 백업 { revenue: { entries: [...] } } 모두 받는다 (v7.7) */
+        const list = Array.isArray(parsed) ? parsed
+          : Array.isArray(parsed.entries) ? parsed.entries
+          : (parsed.revenue && Array.isArray(parsed.revenue.entries)) ? parsed.revenue.entries : null;
         if (!Array.isArray(list)) throw new Error("format");
-        REV = list.map((e, i) => ({ id: "i" + i, m: Number(e.m) || 1, d: normalizeSheetDate(e.d, Number(e.m) || 1) || String(e.d || ""), ch: chDef(e.ch).id, item: String(e.item || ""), gross: Number(e.gross) || 0, ship: Number(e.ship) || 0, memo: String(e.memo || ""), ov: e.ov || null }));
+        REV = list.map((e, i) => ({ id: "i" + i, y: entryYear({ y: e.y, d: e.d }), m: Number(e.m) || 1, d: normalizeSheetDate(e.d, Number(e.m) || 1) || String(e.d || ""), ch: chDef(e.ch).id, item: String(e.item || ""), gross: Number(e.gross) || 0, ship: Number(e.ship) || 0, memo: String(e.memo || ""), paid: e.paid !== false, ov: e.ov || null }));
         revSave(REV); rebuild(); toast(REV.length + "건을 불러왔습니다.");
       } catch (e) { toast("불러오기 실패 · 내보낸 JSON인지 확인하세요."); }
       imp.value = "";
@@ -3527,8 +3802,8 @@ function buildMain() {
   const s2 = el("section", "sec"); s2.id = "sec-month"; s2.dataset.nav = "1";
   const sh = el("div", "sec-head");
   const shl = el("div", "sec-head-l");
-  shl.appendChild(el("h3", "sec-title", "월별 합계 · 12개월"));
-  shl.appendChild(el("span", "sec-sub", "월을 누르면 건별 내역이 그 달로 바뀝니다"));
+  shl.appendChild(el("h3", "sec-title", "월별 합계 · " + state.year + "년 12개월"));
+  shl.appendChild(el("span", "sec-sub", state.year + "년 1~12월 · 월을 누르면 건별 내역이 그 달로 바뀝니다"));
   const monthToggle = el("button", "sum-toggle", "접기 ▴"); monthToggle.type = "button"; monthToggle.id = "month-toggle";
   monthToggle.setAttribute("aria-controls", "month-body");
   sh.append(shl, monthToggle);
@@ -3576,7 +3851,7 @@ function buildMain() {
   const sh3 = el("div", "sec-head");
   const sh3l = el("div", "sec-head-l");
   sh3l.appendChild(el("h3", "sec-title", "월별 실수령 · " + CH.length + "채널"));
-  sh3l.appendChild(el("span", "sec-sub", "점선: 생계선 " + manwon(floor) + " / 목표 " + manwon(target)));
+  sh3l.appendChild(el("span", "sec-sub", state.year + "년 기준 · 점선: 생계선 " + manwon(floor) + " / 목표 " + manwon(target)));
   const chartToggle = el("button", "sum-toggle", "접기 ▴"); chartToggle.type = "button"; chartToggle.id = "chart-toggle";
   chartToggle.setAttribute("aria-controls", "chart-body");
   sh3.append(sh3l, chartToggle);
@@ -3612,6 +3887,13 @@ function buildMain() {
   /* ── v7.6 구버전 시트 스크립트(v1.3 미만) 연결 + 기타소득(8.8%) 행 보류 중 → 노란 배너 ── */
   const heldE88 = heldE88Count();
   if (heldE88) p.insertBefore(scriptUpdateBanner(heldE88), p.firstChild);
+
+  /* ── v7.7 구버전 시트 스크립트(v1.4 미만) 연결 + 2027년 이후 항목 보류 중 → 노란 배너 ── */
+  const heldYear = heldYearCount();
+  if (heldYear) p.insertBefore(scriptYearBanner(heldYear), p.firstChild);
+
+  /* ── v7.7 선택 연도에 항목이 없을 때 안내 (링크로 다른 연도 이동) ── */
+  if (!YEAR_REV.length) p.insertBefore(emptyYearNotice(), p.firstChild);
 
   /* ═══ 동작 ═══ */
   let pendingSave = null;
@@ -3673,17 +3955,21 @@ function buildMain() {
     const g = digits(fGross.value);
     if (!g) { fGross.focus(); return; }
     const dm = String(fDate.value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const nowC = new Date();
+    const y = dm ? (validYear(dm[1]) || state.year) : nowC.getFullYear();
     const m = dm ? Math.min(12, Math.max(1, +dm[2])) : (state.month === "all" ? nowM : state.month);
     const d = dm ? (+dm[2]) + "/" + (+dm[3]) : todayShort();
-    const e = { id: "e" + Date.now(), m, d, ch: fCh.value,
+    const e = { id: "e" + Date.now(), y, m, d, ch: fCh.value,
       item: fItem.value.trim() || chDef(fCh.value).label, gross: g, ship: digits(fShip.value), memo: "", paid: true, ov: null };
     REV.push(e);
+    /* v7.7 — 다른 연도 날짜로 추가했으면 그 연도 탭으로 따라간다 */
+    if (y !== state.year) { state.year = y; rawSet(K.year, y); }
     state.month = m;
     try { localStorage.setItem(K.ledger, state.ledgerFilter); } catch (err) {}
     if (revSave(REV)) {
-      fGross.value = ""; fShip.value = shipDefault(fCh.value); fItem.value = ""; fDate.value = isoToday();
+      fGross.value = ""; fShip.value = shipDefault(fCh.value); fItem.value = ""; fDate.value = defaultDateForYear(state.year);
       rebuild();
-      toast(chDef(e.ch).label + " " + won(g) + "원 추가 · " + m + "월 집계 갱신");
+      toast(chDef(e.ch).label + " " + won(g) + "원 추가 · " + y + "년 " + m + "월 집계 갱신", 2100);
       scheduleSave();
     }
   }
@@ -3703,7 +3989,7 @@ function buildMain() {
     const recv = cur.recv;
     const gTarget = isAll ? target * 12 : target;
     const gFloor = isAll ? floor * 12 : floor;
-    const periodName = isAll ? "올해 전체" : mSel + "월";
+    const periodName = isAll ? state.year + "년 전체" : state.year + "년 " + mSel + "월";
     goalPeriod.textContent = periodName + " 기준";
     const over = recv >= gFloor;
     goalBadge.textContent = over ? "생계선 통과" : "생계선까지 " + manwon(Math.max(0, gFloor - recv)) + "원";
@@ -3714,7 +4000,7 @@ function buildMain() {
     const dayPct = Math.round((now2.getDate() / dim) * 100);
     const expect = Math.round((target * now2.getDate()) / dim);
     const leftToGoal = Math.max(0, gTarget - recv);
-    const pacing = mSel === nowM;   // 이번 달을 볼 때만 '오늘 진도' 표시
+    const pacing = mSel === nowM && state.year === now2.getFullYear();   // 이번 달·올해를 볼 때만 '오늘 진도' 표시
 
     gTop.innerHTML =
       '<div class="goal-facts">' +
@@ -3729,7 +4015,7 @@ function buildMain() {
     bar.setAttribute("role", "img");
     bar.setAttribute("aria-label", periodName + " " + won(recv) + "원 / 목표 " + won(gTarget) + "원 · 채널별 누적 막대");
     let acc = 0;
-    chPeriodStats(REV, cur, isAll ? "all" : mSel).forEach(({ c, amt: v }) => {
+    chPeriodStats(YEAR_REV, cur, isAll ? "all" : mSel).forEach(({ c, amt: v }) => {
       if (v <= 0) return;
       const seg = el("i", "goal-seg");
       const w = Math.max(0, Math.min(100 - acc, (v / gTarget) * 100));
@@ -3755,7 +4041,7 @@ function buildMain() {
       '<span>목표 ' + manwon(gTarget) + (pacing ? ' · 남은 ' + Math.max(0, dim - now2.getDate()) + '일' : '') + '</span>';
 
     gGrid.innerHTML = "";
-    chPeriodStats(REV, cur, isAll ? "all" : mSel).forEach(({ c, amt: v, count, gross, fee }) => {
+    chPeriodStats(YEAR_REV, cur, isAll ? "all" : mSel).forEach(({ c, amt: v, count, gross, fee }) => {
       const share = gTarget ? (v / gTarget) * 100 : 0;
       const cell = el("div", "ch-cell" + (v > 0 ? "" : " is-zero"));
       const top = el("div", "ch-top");
@@ -3789,11 +4075,11 @@ function buildMain() {
   }
 
   function paintAll() {
-    const a = revAgg(REV);
+    const a = revAgg(YEAR_REV);
     const isAll = state.month === "all";
     const mSel = isAll ? null : state.month;
     const cur = isAll ? a.year : a.months[mSel - 1];
-    const prefix = isAll ? "올해 전체" : mSel + "월";
+    const prefix = isAll ? state.year + "년 전체" : state.year + "년 " + mSel + "월";
     smTitle.textContent = prefix + " 요약 · 세금 구분";
     sumBrief.textContent = "실수령 " + won(cur.recv) + "원 · 부가세 " + won(cur.vat) + "원 · 3.3% " + won(cur.whFee) + "원" + (cur.e88Fee ? " · 8.8% " + won(cur.e88Fee) + "원" : "") + (cur.zeroRecv ? " · 해외 " + won(cur.zeroRecv) + "원" : "");
     sumPick._sync(state.month);
@@ -3802,7 +4088,7 @@ function buildMain() {
     /* ① 총 번 돈 (실수령 · 전체 채널 · 목표 대비) */
     const gTarget = isAll ? target * 12 : target;
     const pctGoal = gTarget ? Math.round((cur.recv / gTarget) * 100) : 0;
-    const unpaidRows = REV.filter((e) => e.paid === false && inMonth(e, isAll ? "all" : mSel));
+    const unpaidRows = YEAR_REV.filter((e) => e.paid === false && inMonth(e, isAll ? "all" : mSel));
     tcRef.total.label.textContent = prefix + " 실수령 합계 · " + CH.length + "채널 전체";
     tcRef.total.val.innerHTML = unitize(won(cur.recv) + "원");
     tcRef.total.sub.textContent = cur.count + "건" + (cur.unpaid ? " · 미입금 " + won(cur.unpaid) + "원 포함" : " · 미입금 없음");
@@ -3857,7 +4143,7 @@ function buildMain() {
     paintGoal(a);
 
     chartBox.innerHTML = chartSVG(a.months, floor, target, state.month === "all" ? null : state.month);
-    monthBadge.textContent = state.month === "all" ? "전체 · " + REV.length + "건" : state.month + "월 · " + a.months[state.month - 1].count + "건";
+    monthBadge.textContent = state.month === "all" ? state.year + "년 전체 · " + YEAR_REV.length + "건" : state.year + "년 " + state.month + "월 · " + a.months[state.month - 1].count + "건";
 
     /* 월별 표 — 총 번 돈(실수령) | 1·7월 부가세 10% 대상(공급가·부가세) | 5월 종소세 3.3%(세전·원천징수) | 기타소득 8.8%(실수령) | 해외 영세율 0% | 현금·무증빙 */
     const GRP_START = { 2: 1, 4: 1, 6: 1, 7: 1, 8: 1 };
@@ -3903,7 +4189,7 @@ function buildMain() {
   function paintEntries() {
     listBox.innerHTML = "";
     const q = String(state.search || "").trim().toLowerCase();
-    const rows = REV.map((e, i) => ({ e, i }))
+    const rows = YEAR_REV.map((e, i) => ({ e, i }))
       .filter(({ e }) => q || state.month === "all" || e.m === state.month)
       .sort((A, B) => (A.e.m - B.e.m) || String(A.e.d).localeCompare(String(B.e.d), "ko", { numeric: true }))
       .map((x) => x.e)
@@ -3922,10 +4208,16 @@ function buildMain() {
     listBox.appendChild(mh);
     if (!rows.length) {
       const e0 = el("div", "ledger-empty");
-      const mLbl = state.month === "all" ? "전체" : state.month + "월";
+      const mLbl = state.month === "all" ? state.year + "년 전체" : state.year + "년 " + state.month + "월";
       const chLbl = state.chFilter === "all" ? "" : " " + chDef(state.chFilter).short;
       const filtered = state.ledgerFilter === "unpaid" || state.chFilter !== "all";
-      const msg = q ? "'" + state.search.trim() + "' 검색 결과가 없습니다." : state.ledgerFilter === "unpaid" ? mLbl + chLbl + " 미입금 항목이 없습니다." : mLbl + chLbl + " 항목이 없습니다.";
+      const yearEmpty = !YEAR_REV.length;
+      let msg;
+      if (q) msg = "'" + state.search.trim() + "' 검색 결과가 없습니다.";
+      else if (yearEmpty) {
+        const bc = REV.filter((e) => entryYear(e) === BASE_YEAR).length;
+        msg = "아직 " + state.year + "년 항목이 없어요." + (bc && state.year !== BASE_YEAR ? " (" + BASE_YEAR + "년 마감 " + bc + "건은 '" + BASE_YEAR + "년' 탭에서 확인)" : "");
+      } else msg = state.ledgerFilter === "unpaid" ? mLbl + chLbl + " 미입금 항목이 없습니다." : mLbl + chLbl + " 항목이 없습니다.";
       e0.appendChild(el("div", "", msg));
       const go = el("button", "btn sm primary", q ? "검색 지우기" : filtered ? "전체 항목 보기" : "＋ 첫 항목 추가");
       go.type = "button";
@@ -3940,7 +4232,7 @@ function buildMain() {
     rows.forEach((e) => listBox.appendChild(entryRow(e)));
     const sum = rows.reduce((acc, e) => { const a = calc(e); acc.recv += a.settle; acc.net += a.net; acc.vat += a.vat; acc.gross += Number(e.gross) || 0; acc.ship += Number(e.ship) || 0; acc.fee += a.fee; return acc; }, { recv: 0, net: 0, vat: 0, gross: 0, ship: 0, fee: 0 });
     const tot = el("div", "entry-total");
-    tot.innerHTML = "<span></span><span>" + rows.length + "건</span><span>" + (q ? "검색 결과" : state.month === "all" ? "전체 합계" : state.month + "월 합계") + "</span><span class='num'>" +
+    tot.innerHTML = "<span></span><span>" + rows.length + "건</span><span>" + (q ? "검색 결과" : state.month === "all" ? state.year + "년 전체 합계" : state.year + "년 " + state.month + "월 합계") + "</span><span class='num'>" +
       won(sum.gross) + "</span><span class='num'>" + won(sum.ship) + "</span><span class='num'>" + won(sum.fee) +
       "</span><span class='num'>" + won(sum.recv) + "</span><span class='num'>" + won(sum.net) + "</span><span class='num'>" + won(sum.vat) + "</span><span></span>";
     listBox.appendChild(tot);
@@ -3953,10 +4245,12 @@ function buildMain() {
     d.addEventListener("change", () => {
       const mm = String(d.value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (!mm) return;
-      const prevM = e.m;
+      const prevM = e.m, prevY = entryYear(e);
+      e.y = validYear(mm[1]) || prevY;
       e.m = Math.min(12, Math.max(1, +mm[2])); e.d = (+mm[2]) + "/" + (+mm[3]);
       touch();
-      if (e.m !== prevM) toast(mmdd(d.value).replace(/^0/, "") + " · " + e.m + "월 내역으로 옮겼습니다", 1800);
+      if (e.y !== prevY) toast(mmdd(d.value).replace(/^0/, "") + " · " + e.y + "년 " + e.m + "월 내역으로 옮겼습니다", 2200);
+      else if (e.m !== prevM) toast(mmdd(d.value).replace(/^0/, "") + " · " + e.m + "월 내역으로 옮겼습니다", 1800);
     });
     const chType = chDef(e.ch).taxType;
     const whCh = chType === "wh";
